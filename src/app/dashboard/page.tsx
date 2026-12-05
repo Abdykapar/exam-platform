@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Award, Target, BarChart3, Clock, CheckCircle, XCircle, ChevronRight, LogOut, PlayCircle, PenSquare } from "lucide-react";
+import { BookOpen, Award, Target, BarChart3, Clock, CheckCircle, XCircle, ChevronRight, LogOut, PlayCircle, PenSquare, Send } from "lucide-react";
 import { api, type Attempt, type DashboardStats, type RecentAttempt } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatDate, formatDuration } from "@/lib/format";
@@ -162,8 +162,9 @@ export default function DashboardPage() {
                 {data?.recentAttempts.map(e => {
                   const row = (
                     <>
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${e.passed ? "bg-emerald-100" : "bg-red-100"}`}>
-                        {e.passed ? <CheckCircle size={16} className="text-emerald-600" /> : <XCircle size={16} className="text-red-500" />}
+                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${e.scoreHidden ? "bg-indigo-100" : e.passed ? "bg-emerald-100" : "bg-red-100"}`}>
+                        {e.scoreHidden ? <Send size={15} className="text-indigo-600" />
+                          : e.passed ? <CheckCircle size={16} className="text-emerald-600" /> : <XCircle size={16} className="text-red-500" />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-slate-800 text-sm truncate">{e.emoji} {e.examTitle}</div>
@@ -171,10 +172,14 @@ export default function DashboardPage() {
                           {[e.category, formatDate(e.submittedAt), formatDuration(e.timeTakenSeconds)].filter(Boolean).join(" · ")}
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className={`font-bold text-sm ${e.passed ? "text-emerald-600" : "text-red-500"}`}>{e.score}%</div>
-                        <div className={`text-xs ${e.passed ? "text-emerald-500" : "text-red-400"}`}>{e.passed ? "Passed" : "Failed"}</div>
-                      </div>
+                      {e.scoreHidden ? (
+                        <div className="text-right shrink-0 text-xs font-semibold text-indigo-600">Submitted</div>
+                      ) : (
+                        <div className="text-right shrink-0">
+                          <div className={`font-bold text-sm ${e.passed ? "text-emerald-600" : "text-red-500"}`}>{e.score}%</div>
+                          <div className={`text-xs ${e.passed ? "text-emerald-500" : "text-red-400"}`}>{e.passed ? "Passed" : "Failed"}</div>
+                        </div>
+                      )}
                     </>
                   );
                   const cls = "flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-colors";

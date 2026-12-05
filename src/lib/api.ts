@@ -26,6 +26,24 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data;
 }
 
+/** Multipart POST (file uploads): the browser sets the Content-Type with its boundary. */
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  const token = getToken();
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method: "POST",
+      body: form,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError("Cannot reach the server. Is the backend running?", 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.message || "Request failed", res.status);
+  return data;
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -103,6 +121,9 @@ export const api = {
       list: () => request<Res<{ exams: Exam[] }>>("/instructor/exams"),
       get: (id: string) => request<Res<{ exam: InstructorExam }>>(`/instructor/exams/${id}`),
       attempts: (id: string) => request<Res<{ attempts: InstructorAttempt[] }>>(`/instructor/exams/${id}/attempts`),
+      results: (id: string) => request<Res<ExamResults>>(`/instructor/exams/${id}/results`),
+      /** For download(); tz makes the times in the file match this browser's clock. */
+      resultsXlsxPath: (id: string) => `/instructor/exams/${id}/results.xlsx?tz=${new Date().getTimezoneOffset()}`,
     },
     attempts: {
       violations: (attemptId: string) =>
@@ -126,6 +147,12 @@ export const api = {
       request<Res<{ exam: InstructorExam }>>(`/exams/${examId}/questions/reorder`, json("PUT", { order })),
     bulk: (examId: string, questions: QuestionInput[]) =>
       request<Res<{ exam: InstructorExam }>>(`/exams/${examId}/questions/bulk`, json("POST", { questions })),
+    /** Parses a Word file into questions; nothing is saved until bulk is called. */
+    parseDocx: (examId: string, file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return upload<Res<DocxImport>>(`/exams/${examId}/questions/import-docx`, form);
+    },
   },
 
   attempts: {
@@ -242,6 +269,11 @@ export interface Exam {
   requiresPassword?: boolean;
   /** Missing on exams created before proctoring existed. */
   proctoring?: ProctoringSettings;
+  /** Availability window; null or missing = no limit. */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  showScore?: boolean;
+  showAnswers?: ShowAnswers;
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
@@ -263,6 +295,26 @@ export interface ExamInput {
   /** Empty = no password. */
   accessPassword?: string;
   proctoring?: ProctoringSettings;
+  /** ISO date, or null to remove the limit. */
+  startsAt?: string | null;
+  endsAt?: string | null;
+  showScore?: boolean;
+  showAnswers?: ShowAnswers;
+}
+
+export type ShowAnswers = "never" | "after_submit" | "after_end";
+
+export const SHOW_ANSWERS_LABELS: Record<ShowAnswers, string> = {
+  never: "Never",
+  after_submit: "Right after they submit",
+  after_end: "After the exam's end date",
+};
+
+/** Why the exam can't be started right now, or null. Mirrors the server. */
+export function examWindowState(exam: Pick<Exam, "startsAt" | "endsAt">, now = Date.now()): "upcoming" | "closed" | null {
+  if (exam.startsAt && now < new Date(exam.startsAt).getTime()) return "upcoming";
+  if (exam.endsAt && now >= new Date(exam.endsAt).getTime()) return "closed";
+  return null;
 }
 
 export interface ProctoringSettings {
@@ -372,20 +424,25 @@ export interface Attempt {
   examEmoji?: string;
   passingScore: number;
   duration: number;
-  score: number;
-  correctCount: number;
+  /** Missing (with scoreHidden) when the exam hides scores from students. */
+  score?: number;
+  correctCount?: number;
   totalQuestions: number;
-  passed: boolean;
+  passed?: boolean;
+  scoreHidden?: boolean;
   startedAt: string;
   expiresAt: string;
   submittedAt?: string;
   timeTakenSeconds: number;
   status: AttemptStatus;
-  certificateIssued: boolean;
+  certificateIssued?: boolean;
   violationCount?: number;
 }
 
 export interface InstructorAttempt extends Attempt {
+  score: number;
+  correctCount: number;
+  passed: boolean;
   user: Pick<User, "_id" | "firstName" | "lastName" | "email" | "isGuest"> | null;
   violationCount: number;
   loggedEvents?: number;
@@ -408,7 +465,10 @@ export interface TakingView {
 
 export interface ResultView {
   attempt: Attempt;
-  exam: { _id: string; title: string; emoji?: string; passingScore: number };
+  /** retakeAllowed: missing from older servers, so treat undefined as allowed. */
+  exam: { _id: string; title: string; emoji?: string; passingScore: number; retakeAllowed?: boolean };
+  /** What the exam lets the student see. Missing from older servers (everything visible). */
+  visibility?: { score: boolean; answers: boolean; answersFrom: string | null };
   review: ReviewQuestion[];
 }
 
@@ -423,7 +483,8 @@ export interface ReviewQuestion {
   explanation?: string;
   selectedIndex: number | null;
   selectedIndexes: number[];
-  isCorrect: boolean;
+  /** Missing when the answers are hidden. */
+  isCorrect?: boolean;
   isFlagged: boolean;
 }
 
@@ -440,8 +501,10 @@ export interface RecentAttempt {
   examTitle: string;
   category: string;
   emoji: string;
-  score: number;
-  passed: boolean;
+  /** Missing (with scoreHidden) when the exam hides scores. */
+  score?: number;
+  passed?: boolean;
+  scoreHidden?: boolean;
   submittedAt: string;
   timeTakenSeconds: number;
 }
@@ -489,4 +552,42 @@ export interface OfflineSheet {
   source: "manual" | "scan";
   status: "graded" | "needs_review";
   createdAt: string;
+}
+
+/** How a student did on one question; null = not in that attempt (added later). */
+export type Mark = "correct" | "wrong" | "blank" | null;
+
+export interface ResultRow {
+  attemptId: string;
+  attemptNumber: number;
+  student: { name: string; email: string; isGuest: boolean };
+  status: AttemptStatus;
+  startedAt: string;
+  submittedAt?: string;
+  timeTakenSeconds: number;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  passed: boolean;
+  violationCount: number;
+  /** One per exam question, in exam order; empty while in progress. */
+  marks: Mark[];
+}
+
+export interface ExamResults {
+  exam: { _id: string; title: string; passingScore: number };
+  questions: (InstructorQuestion & { _id: string })[];
+  rows: ResultRow[];
+}
+
+export interface DocxIssue {
+  /** 1-based question position in the document; 0 = not tied to a question. */
+  question: number;
+  message: string;
+}
+
+export interface DocxImport {
+  questions: QuestionInput[];
+  errors: DocxIssue[];
+  warnings: DocxIssue[];
 }

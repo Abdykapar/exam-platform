@@ -2,8 +2,9 @@
 import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { Clock, Users, Star, Award, Shield, CheckCircle, BookOpen, ChevronRight, Repeat } from "lucide-react";
-import { api, categoryName, type Exam } from "@/lib/api";
+import { Clock, Users, Star, Award, Shield, CheckCircle, BookOpen, ChevronRight, Repeat, CalendarClock } from "lucide-react";
+import { api, categoryName, examWindowState, type Exam } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 import JoinForm from "@/components/exam/JoinForm";
 
 const diffColor: Record<string, string> = {
@@ -44,6 +45,7 @@ export default function ExamDetailPage({ params }: { params: Promise<{ id: strin
 
   const instructor = typeof exam.instructor === "object" ? exam.instructor : null;
   const category = categoryName(exam.category);
+  const windowState = examWindowState(exam);
   const perQuestion = exam.questionCount ? Math.round((exam.duration / exam.questionCount) * 10) / 10 : exam.duration;
 
   return (
@@ -119,7 +121,9 @@ export default function ExamDetailPage({ params }: { params: Promise<{ id: strin
                       : "Answers are saved as you go, so you can resume after a reload",
                     color: "bg-emerald-50 text-emerald-600",
                   },
-                  { icon: Award, title: "Certificate", desc: `Pass with ${exam.passingScore}%+ to earn a certificate`, color: "bg-amber-50 text-amber-600" },
+                  exam.endsAt
+                    ? { icon: CalendarClock, title: "Deadline", desc: `Finish by ${formatDateTime(exam.endsAt)}. Unfinished attempts are submitted then.`, color: "bg-amber-50 text-amber-600" }
+                    : { icon: Award, title: "Certificate", desc: `Pass with ${exam.passingScore}%+ to earn a certificate`, color: "bg-amber-50 text-amber-600" },
                 ].map(({ icon: Icon, title, desc, color }) => (
                   <div key={title} className="p-4 rounded-xl bg-slate-50 border border-slate-100">
                     <div className={`w-9 h-9 rounded-lg ${color} flex items-center justify-center mb-3`}><Icon size={17} /></div>
@@ -163,6 +167,8 @@ export default function ExamDetailPage({ params }: { params: Promise<{ id: strin
                   ["Passing Score", `${exam.passingScore}%`],
                   ["Difficulty", exam.difficulty],
                   ["Attempts", exam.maxAttempts ? `${exam.maxAttempts}` : "Unlimited"],
+                  ...(exam.startsAt ? [["Opens", formatDateTime(exam.startsAt)]] : []),
+                  ...(exam.endsAt ? [["Closes", formatDateTime(exam.endsAt)]] : []),
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between text-sm border-b border-slate-100 pb-3 last:border-0">
                     <span className="text-slate-500">{k}</span>
@@ -171,7 +177,14 @@ export default function ExamDetailPage({ params }: { params: Promise<{ id: strin
                 ))}
               </div>
 
-              {exam.requiresPassword ? (
+              {windowState ? (
+                <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3 mb-3">
+                  <CalendarClock size={18} className="shrink-0 mt-px" />
+                  {windowState === "upcoming"
+                    ? <span>This exam opens on <strong>{formatDateTime(exam.startsAt)}</strong>. Reload the page then to start.</span>
+                    : <span>This exam closed on <strong>{formatDateTime(exam.endsAt)}</strong>.</span>}
+                </div>
+              ) : exam.requiresPassword ? (
                 <JoinForm examId={exam._id} />
               ) : (
                 <Link href={`/exams/${exam._id}/take`}
@@ -185,7 +198,7 @@ export default function ExamDetailPage({ params }: { params: Promise<{ id: strin
               </Link>
 
               <p className="text-center text-xs text-slate-400 mt-4">
-                ✓ Free to take &nbsp;·&nbsp; ✓ Instant results
+                ✓ Free to take{exam.showScore !== false && <> &nbsp;·&nbsp; ✓ Instant results</>}
               </p>
             </div>
           </div>

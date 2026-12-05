@@ -3,7 +3,8 @@ import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { Search, Clock, Users, Star, ChevronRight, Filter } from "lucide-react";
-import { api, categoryName, type Category, type Exam } from "@/lib/api";
+import { api, categoryName, examWindowState, type Category, type Exam } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 
 const ALL = "All";
 const DIFFICULTIES = ["All", "Beginner", "Intermediate", "Advanced"];
@@ -16,6 +17,7 @@ const diffColor: Record<string, string> = {
 
 function ExamCard({ exam }: { exam: Exam }) {
   const instructor = typeof exam.instructor === "object" ? exam.instructor : null;
+  const windowState = examWindowState(exam);
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col">
       <div className="p-5 flex-1">
@@ -26,6 +28,9 @@ function ExamCard({ exam }: { exam: Exam }) {
           </span>
         </div>
         <h3 className="font-bold text-slate-800 text-base mb-1.5 leading-snug">{exam.title}</h3>
+        {windowState === "upcoming" && <p className="text-xs font-semibold text-amber-600 mb-1.5">Opens {formatDateTime(exam.startsAt)}</p>}
+        {windowState === "closed" && <p className="text-xs font-semibold text-slate-400 mb-1.5">Closed</p>}
+        {!windowState && exam.endsAt && <p className="text-xs font-semibold text-slate-500 mb-1.5">Closes {formatDateTime(exam.endsAt)}</p>}
         {categoryName(exam.category) && <p className="text-xs font-semibold text-indigo-600 mb-1.5">{categoryName(exam.category)}</p>}
         <p className="text-slate-500 text-sm line-clamp-2 mb-3">{exam.description}</p>
         {instructor && (

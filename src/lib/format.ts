@@ -11,6 +11,13 @@ export function formatDate(iso?: string) {
   return iso ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
 }
 
+/** "Dec 5, 2026, 09:30" in the viewer's time zone */
+export function formatDateTime(iso?: string | null) {
+  return iso
+    ? new Date(iso).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "";
+}
+
 export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 /** Safe file name that keeps non-Latin letters: "9Б класс" → "9Б-класс" */

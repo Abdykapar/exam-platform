@@ -3,10 +3,10 @@ import Navbar from "@/components/Navbar";
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, XCircle, BarChart3, RotateCcw, Flag, Lightbulb } from "lucide-react";
+import { CheckCircle, XCircle, BarChart3, RotateCcw, Flag, Lightbulb, Send, EyeOff } from "lucide-react";
 import { api, isResultView, type ResultView, type ReviewQuestion } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formatDate, formatDuration, OPTION_LETTERS } from "@/lib/format";
+import { formatDate, formatDateTime, formatDuration, OPTION_LETTERS } from "@/lib/format";
 
 function chosen(q: ReviewQuestion) {
   const idx = q.type === "multiple" ? q.selectedIndexes : q.selectedIndex != null ? [q.selectedIndex] : [];
@@ -74,29 +74,47 @@ export default function ResultsPage({
   }
 
   const { attempt, exam, review } = result;
-  const wrong = attempt.totalQuestions - attempt.correctCount;
+  // Older servers send no visibility: everything was shown
+  const visibility = result.visibility ?? { score: true, answers: true, answersFrom: null };
+  const score = visibility.score ? attempt.score : undefined;
   const timeTaken = formatDuration(attempt.timeTakenSeconds);
+  const statusNote =
+    attempt.status === "timed_out" ? " · Time ran out, graded from your saved answers"
+      : attempt.status === "auto_submitted" ? " · Submitted automatically after too many proctoring violations, graded from your saved answers"
+        : "";
 
   return (
     <main>
       <Navbar />
 
       {/* Hero result banner */}
+      {score == null ? (
+        <section className="py-16 px-4 text-center bg-gradient-to-br from-indigo-600 to-indigo-700">
+          <div className="max-w-2xl mx-auto text-white">
+            <div className="text-6xl mb-4">📨</div>
+            <div className="text-xl font-semibold mb-3 text-white/80">{exam.emoji} {exam.title}</div>
+            <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-lg font-bold mb-3 bg-white/20">
+              <Send size={18} /> Submitted
+            </div>
+            <p className="text-white/80">Your answers were submitted. Your teacher will share the results.</p>
+            <div className="text-sm text-white/70 mt-3">{formatDate(attempt.submittedAt)} · {timeTaken}{statusNote}</div>
+          </div>
+        </section>
+      ) : (
       <section className={`py-16 px-4 text-center ${attempt.passed
         ? "bg-gradient-to-br from-emerald-600 to-teal-600"
         : "bg-gradient-to-br from-red-600 to-rose-600"}`}>
         <div className="max-w-2xl mx-auto text-white">
           <div className="text-6xl mb-4">{attempt.passed ? "🎉" : "😔"}</div>
           <div className="text-xl font-semibold mb-1 text-white/80">{exam.emoji} {exam.title}</div>
-          <div className="text-8xl font-extrabold mb-3">{attempt.score}%</div>
+          <div className="text-8xl font-extrabold mb-3">{score}%</div>
           <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-lg font-bold mb-3 bg-white/20 text-white">
             {attempt.passed ? <CheckCircle size={20} /> : <XCircle size={20} />}
             {attempt.passed ? "Passed" : "Not Passed"}
           </div>
           <div className="text-sm text-white/70 mb-6">
             {formatDate(attempt.submittedAt)}
-            {attempt.status === "timed_out" && " · Time ran out, graded from your saved answers"}
-            {attempt.status === "auto_submitted" && " · Submitted automatically after too many proctoring violations, graded from your saved answers"}
+            {statusNote}
           </div>
           <div className="flex justify-center gap-8 text-sm">
             {[
@@ -112,15 +130,18 @@ export default function ResultsPage({
           </div>
         </div>
       </section>
+      )}
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
 
         {/* Actions */}
         <div className="flex flex-wrap gap-3 justify-center">
-          <Link href={`/exams/${id}`}
-            className="flex items-center gap-2 border border-slate-200 text-slate-700 font-semibold px-5 py-3 rounded-xl hover:bg-slate-50 transition-colors">
-            <RotateCcw size={16} /> Retake Exam
-          </Link>
+          {exam.retakeAllowed !== false && (
+            <Link href={`/exams/${id}`}
+              className="flex items-center gap-2 border border-slate-200 text-slate-700 font-semibold px-5 py-3 rounded-xl hover:bg-slate-50 transition-colors">
+              <RotateCcw size={16} /> Retake Exam
+            </Link>
+          )}
           <Link href="/dashboard"
             className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl transition-colors shadow-sm">
             <BarChart3 size={16} /> My Dashboard
@@ -128,13 +149,14 @@ export default function ResultsPage({
         </div>
 
         {/* Score breakdown */}
+        {score != null && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <h2 className="font-bold text-slate-800 text-lg mb-5 flex items-center gap-2"><BarChart3 size={20} className="text-indigo-600" /> Score Breakdown</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { label: "Total Score", value: `${attempt.score}%`, color: "bg-indigo-50 text-indigo-700" },
+              { label: "Total Score", value: `${score}%`, color: "bg-indigo-50 text-indigo-700" },
               { label: "Correct", value: attempt.correctCount, color: "bg-emerald-50 text-emerald-700" },
-              { label: "Incorrect", value: wrong, color: "bg-red-50 text-red-700" },
+              { label: "Incorrect", value: attempt.totalQuestions - (attempt.correctCount ?? 0), color: "bg-red-50 text-red-700" },
               { label: "Time Used", value: timeTaken, color: "bg-amber-50 text-amber-700" },
             ].map(({ label, value, color }) => (
               <div key={label} className={`${color} rounded-xl p-4 text-center`}>
@@ -147,23 +169,40 @@ export default function ResultsPage({
           {/* Score bar */}
           <div className="mt-6">
             <div className="flex justify-between text-xs text-slate-500 mb-2">
-              <span>Your score: {attempt.score}%</span>
+              <span>Your score: {score}%</span>
               <span>Pass mark: {exam.passingScore}%</span>
             </div>
             <div className="relative h-4 bg-slate-100 rounded-full overflow-hidden">
               <div className={`h-full rounded-full ${attempt.passed ? "bg-emerald-500" : "bg-red-500"} transition-all`}
-                style={{ width: `${attempt.score}%` }} />
+                style={{ width: `${score}%` }} />
               <div className="absolute top-0 bottom-0 w-0.5 bg-indigo-500"
                 style={{ left: `${exam.passingScore}%` }} />
             </div>
           </div>
         </div>
+        )}
 
         {/* Question review */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <h2 className="font-bold text-slate-800 text-lg mb-5">Question Review</h2>
+          <h2 className="font-bold text-slate-800 text-lg mb-5">{visibility.answers ? "Question Review" : "Your Answers"}</h2>
+          {!visibility.answers && (
+            <p className="flex items-start gap-2 text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 mb-4">
+              <EyeOff size={16} className="shrink-0 mt-0.5" />
+              {visibility.answersFrom
+                ? <span>The correct answers will be shown here after the exam closes on <strong>{formatDateTime(visibility.answersFrom)}</strong>.</span>
+                : <span>Your teacher has not made the correct answers available.</span>}
+            </p>
+          )}
           <div className="space-y-4">
-            {review.map(q => (
+            {review.map(q => !visibility.answers ? (
+              <div key={q.index} className="p-4 rounded-xl border border-slate-200">
+                <p className="font-medium text-slate-800 text-sm mb-2 whitespace-pre-line">
+                  {q.index + 1}. {q.text}
+                  {q.isFlagged && <Flag size={12} className="inline ml-2 text-amber-500" />}
+                </p>
+                <span className="text-xs text-slate-600">Your answer: <strong>{chosen(q) || "Not answered"}</strong></span>
+              </div>
+            ) : (
               <div key={q.index} className={`p-4 rounded-xl border ${q.isCorrect ? "border-emerald-200 bg-emerald-50/50" : "border-red-200 bg-red-50/50"}`}>
                 <div className="flex items-start gap-3">
                   <div className={`shrink-0 mt-0.5 ${q.isCorrect ? "text-emerald-500" : "text-red-500"}`}>

@@ -6,10 +6,11 @@ import { api, type InstructorExam } from "@/lib/api";
 import ExamForm, { toExamInput } from "@/components/admin/ExamForm";
 import QuestionsPanel from "@/components/admin/QuestionsPanel";
 import AttemptsPanel from "@/components/admin/AttemptsPanel";
+import ResultsPanel from "@/components/admin/ResultsPanel";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, StatusBadge } from "@/components/admin/ui";
 
-type Tab = "details" | "questions" | "attempts";
-const TABS: Tab[] = ["details", "questions", "attempts"];
+type Tab = "details" | "questions" | "results" | "attempts";
+const TABS: Tab[] = ["details", "questions", "results", "attempts"];
 
 export default function EditExamPage({
   params,
@@ -136,6 +137,7 @@ export default function EditExamPage({
         {([
           ["details", "Details"],
           ["questions", `Questions (${exam.questions.length})`],
+          ["results", "Results"],
           ["attempts", "Attempts"],
         ] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
@@ -156,6 +158,8 @@ export default function EditExamPage({
         />
       ) : tab === "questions" ? (
         <QuestionsPanel exam={exam} onChange={setExam} />
+      ) : tab === "results" ? (
+        <ResultsPanel examId={exam._id} examTitle={exam.title} />
       ) : (
         <AttemptsPanel examId={exam._id} />
       )}

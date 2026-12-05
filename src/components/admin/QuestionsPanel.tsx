@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, FileJson, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, FileJson, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, DEFAULT_TIME_LIMIT, type InstructorExam, type InstructorQuestion, type QuestionInput } from "@/lib/api";
 import { formatDuration, OPTION_LETTERS } from "@/lib/format";
 import QuestionEditor from "./QuestionEditor";
+import WordImport from "./WordImport";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, inputCls } from "./ui";
 
 const IMPORT_EXAMPLE = `[
@@ -25,6 +26,7 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
   const [error, setError] = useState("");
   const [importing, setImporting] = useState(false);
   const [importText, setImportText] = useState("");
+  const [wordImport, setWordImport] = useState(false);
 
   const questions = exam.questions;
   const totalPoints = questions.reduce((s, q) => s + q.points, 0);
@@ -87,7 +89,7 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
         <div className="bg-white rounded-2xl border border-dashed border-slate-300 text-center py-12 text-slate-500">
           <p className="text-4xl mb-3">❓</p>
           <p className="font-semibold text-slate-700">No questions yet</p>
-          <p className="text-sm mt-1">Add questions one by one, or import several from JSON.</p>
+          <p className="text-sm mt-1">Add questions one by one, or import them from a Word file or JSON.</p>
         </div>
       )}
 
@@ -153,9 +155,15 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
         </div>
       )}
 
-      {editing === null && !importing && (
+      {wordImport && (
+        <WordImport exam={exam} onCancel={() => setWordImport(false)}
+          onImported={updated => { onChange(updated); setWordImport(false); }} />
+      )}
+
+      {editing === null && !importing && !wordImport && (
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setEditing("new")} disabled={busy} className={btnPrimary}><Plus size={16} /> Add question</button>
+          <button onClick={() => setWordImport(true)} disabled={busy} className={btnSecondary}><FileText size={16} /> Import Word</button>
           <button onClick={() => setImporting(true)} disabled={busy} className={btnSecondary}><FileJson size={16} /> Import JSON</button>
         </div>
       )}

@@ -2,10 +2,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { api, DEFAULT_PROCTORING, type Category, type Difficulty, type ExamInput, type InstructorExam } from "@/lib/api";
+import { api, DEFAULT_PROCTORING, SHOW_ANSWERS_LABELS, type Category, type Difficulty, type ExamInput, type InstructorExam, type ShowAnswers } from "@/lib/api";
 import { btnPrimary, ErrorBanner, errMsg, Field, inputCls } from "./ui";
 
 const DIFFICULTIES: Difficulty[] = ["Beginner", "Intermediate", "Advanced"];
+
+/** ISO → value for <input type="datetime-local"> (local time, no seconds). */
+function toLocalInput(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null);
 
 interface FormState {
   title: string;
@@ -24,6 +33,10 @@ interface FormState {
   proctoringEnabled: boolean;
   maxViolations: string;
   requireFullscreen: boolean;
+  startsAt: string;
+  endsAt: string;
+  showScore: boolean;
+  showAnswers: ShowAnswers;
 }
 
 /** Converts a loaded exam (whose category may be populated) into form input. */
@@ -43,6 +56,10 @@ export function toExamInput(exam: InstructorExam): ExamInput {
     perQuestionTiming: exam.perQuestionTiming ?? false,
     accessPassword: exam.accessPassword ?? "",
     proctoring: exam.proctoring ?? DEFAULT_PROCTORING,
+    startsAt: exam.startsAt ?? null,
+    endsAt: exam.endsAt ?? null,
+    showScore: exam.showScore ?? true,
+    showAnswers: exam.showAnswers ?? "after_submit",
   };
 }
 
@@ -63,6 +80,10 @@ const toState = (e?: ExamInput): FormState => ({
   proctoringEnabled: e?.proctoring?.enabled ?? DEFAULT_PROCTORING.enabled,
   maxViolations: String(e?.proctoring?.maxViolations ?? DEFAULT_PROCTORING.maxViolations),
   requireFullscreen: e?.proctoring?.requireFullscreen ?? DEFAULT_PROCTORING.requireFullscreen,
+  startsAt: toLocalInput(e?.startsAt),
+  endsAt: toLocalInput(e?.endsAt),
+  showScore: e?.showScore ?? true,
+  showAnswers: e?.showAnswers ?? "after_submit",
 });
 
 export default function ExamForm({
@@ -94,6 +115,12 @@ export default function ExamForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (form.startsAt && form.endsAt && new Date(form.endsAt) <= new Date(form.startsAt)) {
+      return setError("The end date must be after the start date.");
+    }
+    if (form.showAnswers === "after_end" && !form.endsAt) {
+      return setError("Set an end date to show answers after the exam ends.");
+    }
     setSaving(true);
     try {
       await onSubmit({
@@ -115,6 +142,10 @@ export default function ExamForm({
           maxViolations: Number(form.maxViolations),
           requireFullscreen: form.requireFullscreen,
         },
+        startsAt: fromLocalInput(form.startsAt),
+        endsAt: fromLocalInput(form.endsAt),
+        showScore: form.showScore,
+        showAnswers: form.showAnswers,
       });
       setSaved(true);
     } catch (err) {
@@ -175,6 +206,17 @@ export default function ExamForm({
         </Field>
       </div>
 
+      <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+        <input type="checkbox" checked={form.maxAttempts === "1"} onChange={e => set("maxAttempts", e.target.checked ? "1" : "0")}
+          className="w-4 h-4 mt-0.5 rounded accent-indigo-600" />
+        <span>
+          Only one attempt per student
+          <span className="block text-xs text-slate-400">
+            Students can&apos;t retake the exam. Guests who join again with the same name count as the same student.
+          </span>
+        </span>
+      </label>
+
       <Field label="Topics / tags" hint="Comma-separated. Shown as “Topics Covered” on the exam page.">
         <input className={inputCls} value={form.tags} onChange={e => set("tags", e.target.value)} placeholder="Equations, Fractions, Powers" />
       </Field>
@@ -202,6 +244,47 @@ export default function ExamForm({
           </span>
         </span>
       </label>
+
+      <fieldset className="border border-slate-200 rounded-xl p-4 space-y-3">
+        <legend className="px-1 text-sm font-semibold text-slate-700">Schedule</legend>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {([
+            ["startsAt", "Opens", "Students can't start before this. Empty = open right away."],
+            ["endsAt", "Closes", "No new attempts after this, and unfinished attempts are submitted at this time. Empty = never closes."],
+          ] as const).map(([key, label, hint]) => (
+            <Field key={key} label={label} hint={hint}>
+              <div className="flex gap-2">
+                <input type="datetime-local" className={inputCls} value={form[key]} onChange={e => set(key, e.target.value)} />
+                {form[key] && (
+                  <button type="button" onClick={() => set(key, "")} className="text-xs font-semibold text-slate-500 hover:text-red-600 px-2">
+                    Clear
+                  </button>
+                )}
+              </div>
+            </Field>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="border border-slate-200 rounded-xl p-4 space-y-4">
+        <legend className="px-1 text-sm font-semibold text-slate-700">What students see after the exam</legend>
+        <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+          <input type="checkbox" checked={form.showScore} onChange={e => set("showScore", e.target.checked)}
+            className="w-4 h-4 mt-0.5 rounded accent-indigo-600" />
+          <span>
+            Show their score
+            <span className="block text-xs text-slate-400">Score, number correct and pass/fail. You always see the results.</span>
+          </span>
+        </label>
+        <Field label="Show the correct answers"
+          hint={form.showAnswers === "after_end" && !form.endsAt
+            ? "Set a closing date above to use this."
+            : "Students always see their own answers. You can change this later, for exams already taken too."}>
+          <select className={inputCls} value={form.showAnswers} onChange={e => set("showAnswers", e.target.value as ShowAnswers)}>
+            {(Object.keys(SHOW_ANSWERS_LABELS) as ShowAnswers[]).map(k => <option key={k} value={k}>{SHOW_ANSWERS_LABELS[k]}</option>)}
+          </select>
+        </Field>
+      </fieldset>
 
       <fieldset className="border border-slate-200 rounded-xl p-4 space-y-3">
         <legend className="px-1 text-sm font-semibold text-slate-700">Access</legend>
