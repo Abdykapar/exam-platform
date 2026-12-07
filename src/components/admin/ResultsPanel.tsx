@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { Check, Download, Loader2, Minus, Search, X } from "lucide-react";
-import { api, download, type ExamResults, type Mark, type ResultRow } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Download, Loader2, Minus, Search, X } from "lucide-react";
+import { api, download, type Mark, type ResultRow, type ResultSort, type ResultsPage, type ResultsSummary } from "@/lib/api";
 import { fileSafe, formatDuration } from "@/lib/format";
-import { btnPrimary, ErrorBanner, errMsg, inputCls } from "./ui";
+import { btnPrimary, btnSecondary, ErrorBanner, errMsg, inputCls } from "./ui";
 
-type Sort = "recent" | "name" | "score";
+const PAGE_SIZE = 50;
 
 const STATUS_LABEL: Record<ResultRow["status"], string> = {
   in_progress: "In progress",
@@ -25,29 +25,39 @@ const dateTime = (iso?: string) =>
 
 /** Every attempt with its score and a ✓/✗ per question, plus an Excel export. */
 export default function ResultsPanel({ examId, examTitle }: { examId: string; examTitle: string }) {
-  const [results, setResults] = useState<ExamResults | null>(null);
+  const [summary, setSummary] = useState<ResultsSummary | null>(null);
+  const [data, setData] = useState<ResultsPage | null>(null);
+  const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("recent");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<ResultSort>("recent");
   const [exporting, setExporting] = useState(false);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    api.instructor.exams.results(examId)
-      .then(res => setResults(res.data))
+    api.instructor.exams.resultsSummary(examId)
+      .then(res => setSummary(res.data))
       .catch(err => setError(errMsg(err, "Failed to load results")));
   }, [examId]);
 
-  const rows = useMemo(() => {
-    if (!results) return [];
-    const q = query.trim().toLowerCase();
-    const list = results.rows.filter(r => !q || r.student.name.toLowerCase().includes(q) || r.student.email.toLowerCase().includes(q));
-    const byRecent = (a: ResultRow, b: ResultRow) => b.startedAt.localeCompare(a.startedAt);
-    return [...list].sort(
-      sort === "name" ? (a, b) => a.student.name.localeCompare(b.student.name) || a.attemptNumber - b.attemptNumber
-        : sort === "score" ? (a, b) => b.score - a.score || byRecent(a, b)
-          : byRecent,
-    );
-  }, [results, query, sort]);
+  // Wait for a pause in typing before searching
+  useEffect(() => {
+    const t = setTimeout(() => { setSearch(query.trim()); setPage(1); }, 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // The page on screen stays until the next one arrives
+  const key = `${examId}|${page}|${search}|${sort}`;
+  const loading = loadedKey !== key;
+  useEffect(() => {
+    let stale = false;
+    api.instructor.exams.results(examId, { page, limit: PAGE_SIZE, search, sort })
+      .then(res => { if (!stale) setData(res.data); })
+      .catch(err => { if (!stale) setError(errMsg(err, "Failed to load results")); })
+      .finally(() => { if (!stale) setLoadedKey(`${examId}|${page}|${search}|${sort}`); });
+    return () => { stale = true; };
+  }, [examId, page, search, sort]);
 
   const exportXlsx = async () => {
     setExporting(true);
@@ -61,21 +71,14 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
     }
   };
 
-  if (!results) {
+  if (!summary || !data) {
     return error ? <ErrorBanner message={error} /> : <div className="h-40 bg-white rounded-2xl border border-slate-200 animate-pulse" />;
   }
 
-  const { questions } = results;
-  const finished = results.rows.filter(r => r.status !== "in_progress");
-  const avg = finished.length ? Math.round(finished.reduce((s, r) => s + r.score, 0) / finished.length) : null;
-  const passed = finished.filter(r => r.passed).length;
-  const students = new Set(results.rows.map(r => `${r.student.name}|${r.student.email}`)).size;
-  const pctCorrect = questions.map((_, qi) => {
-    const marked = finished.filter(r => r.marks[qi] != null);
-    return marked.length ? Math.round((marked.filter(r => r.marks[qi] === "correct").length / marked.length) * 100) : null;
-  });
+  const { questions, pctCorrect, finished, passed, averageScore: avg, students } = summary;
+  const { rows, total, page: current, pages } = data;
 
-  if (!results.rows.length) {
+  if (!summary.attempts) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
         No results yet. They appear here as students finish the exam.
@@ -90,9 +93,9 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           ["Students", students],
-          ["Finished attempts", finished.length],
+          ["Finished attempts", finished],
           ["Average score", avg == null ? "–" : `${avg}%`],
-          ["Passed", finished.length ? `${passed} / ${finished.length}` : "–"],
+          ["Passed", finished ? `${passed} / ${finished}` : "–"],
         ].map(([label, value]) => (
           <div key={label} className="bg-white rounded-xl border border-slate-200 p-3">
             <div className="text-xl font-extrabold text-slate-800">{value}</div>
@@ -106,7 +109,7 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input className={`${inputCls} pl-9`} placeholder="Search students" value={query} onChange={e => setQuery(e.target.value)} />
         </div>
-        <select className={`${inputCls} w-auto`} value={sort} onChange={e => setSort(e.target.value as Sort)}>
+        <select className={`${inputCls} w-auto`} value={sort} onChange={e => { setSort(e.target.value as ResultSort); setPage(1); }}>
           <option value="recent">Most recent</option>
           <option value="name">By name</option>
           <option value="score">By score</option>
@@ -116,7 +119,7 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <div className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto transition-opacity ${loading ? "opacity-60" : ""}`}>
         <table className="w-full text-sm whitespace-nowrap">
           <thead>
             <tr className="bg-slate-50 text-xs text-slate-500 text-left">
@@ -130,6 +133,9 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
+            {!rows.length && (
+              <tr><td colSpan={4 + questions.length} className="px-4 py-8 text-center text-slate-400">No students match your search.</td></tr>
+            )}
             {rows.map(r => {
               const done = r.status !== "in_progress";
               return (
@@ -169,7 +175,7 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
               );
             })}
           </tbody>
-          {finished.length > 0 && (
+          {finished > 0 && (
             <tfoot>
               <tr className="bg-slate-50 text-xs text-slate-500 border-t border-slate-200">
                 <td className="sticky left-0 bg-slate-50 px-4 py-2 font-semibold" colSpan={4}>% answered correctly</td>
@@ -183,6 +189,22 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
           )}
         </table>
       </div>
+      {total > PAGE_SIZE && (
+        <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
+          <span>
+            {(current - 1) * PAGE_SIZE + 1}–{Math.min(current * PAGE_SIZE, total)} of {total}
+          </span>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setPage(current - 1)} disabled={current === 1 || loading} className={btnSecondary} aria-label="Previous page">
+              <ChevronLeft size={16} />
+            </button>
+            <span className="font-semibold text-slate-700">Page {current} of {pages}</span>
+            <button onClick={() => setPage(current + 1)} disabled={current === pages || loading} className={btnSecondary} aria-label="Next page">
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
       <p className="text-xs text-slate-400">Hover a question number to see the question. Answers are matched to questions even when the order was shuffled.</p>
     </div>
   );

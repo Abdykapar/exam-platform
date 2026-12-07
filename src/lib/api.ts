@@ -121,7 +121,14 @@ export const api = {
       list: () => request<Res<{ exams: Exam[] }>>("/instructor/exams"),
       get: (id: string) => request<Res<{ exam: InstructorExam }>>(`/instructor/exams/${id}`),
       attempts: (id: string) => request<Res<{ attempts: InstructorAttempt[] }>>(`/instructor/exams/${id}/attempts`),
-      results: (id: string) => request<Res<ExamResults>>(`/instructor/exams/${id}/results`),
+      resultsSummary: (id: string) => request<Res<ResultsSummary>>(`/instructor/exams/${id}/results/summary`),
+      results: (id: string, p: { page: number; limit?: number; search?: string; sort?: ResultSort }) => {
+        const q = new URLSearchParams({ page: String(p.page) });
+        if (p.limit) q.set("limit", String(p.limit));
+        if (p.search) q.set("search", p.search);
+        if (p.sort) q.set("sort", p.sort);
+        return request<Res<ResultsPage>>(`/instructor/exams/${id}/results?${q}`);
+      },
       /** For download(); tz makes the times in the file match this browser's clock. */
       resultsXlsxPath: (id: string) => `/instructor/exams/${id}/results.xlsx?tz=${new Date().getTimezoneOffset()}`,
     },
@@ -185,6 +192,21 @@ export const api = {
     pdfPath: (id: string, kind: PdfKind, variant?: string) =>
       `/offline-sessions/${id}/pdf/${kind}${variant ? `?variant=${variant}` : ""}`,
     csvPath: (id: string) => `/offline-sessions/${id}/results.csv`,
+  },
+
+  /** Split a school's students (Excel file) into exam rooms. Nothing is saved. */
+  seating: {
+    students: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return upload<Res<SeatingStudents>>("/seating/students", form);
+    },
+    plan: (file: File, rooms: SeatingRoom[]) => {
+      const form = new FormData();
+      form.append("rooms", JSON.stringify(rooms));
+      form.append("file", file);
+      return upload<Res<{ total: number; rooms: RoomList[] }>>("/seating/plan", form);
+    },
   },
 
   dashboard: {
@@ -574,10 +596,26 @@ export interface ResultRow {
   marks: Mark[];
 }
 
-export interface ExamResults {
+export type ResultSort = "recent" | "name" | "score";
+
+/** Exam-wide stats: loaded once, while the rows are paged. */
+export interface ResultsSummary {
   exam: { _id: string; title: string; passingScore: number };
   questions: (InstructorQuestion & { _id: string })[];
+  students: number;
+  attempts: number;
+  finished: number;
+  passed: number;
+  averageScore: number | null;
+  /** Per question: % of finished attempts that got it right. */
+  pctCorrect: (number | null)[];
+}
+
+export interface ResultsPage {
   rows: ResultRow[];
+  total: number;
+  page: number;
+  pages: number;
 }
 
 export interface DocxIssue {
@@ -590,4 +628,25 @@ export interface DocxImport {
   questions: QuestionInput[];
   errors: DocxIssue[];
   warnings: DocxIssue[];
+}
+
+export interface SeatingRoom {
+  name: string;
+  capacity: number;
+}
+
+export interface SeatingStudent {
+  lastName: string;
+  firstName: string;
+  className: string;
+}
+
+export interface SeatingStudents {
+  total: number;
+  classes: { name: string; count: number }[];
+  issues: { sheet: string; row?: number; message: string }[];
+}
+
+export interface RoomList extends SeatingRoom {
+  students: SeatingStudent[];
 }

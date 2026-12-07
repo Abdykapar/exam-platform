@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { FileText, FolderOpen, Loader2, Printer, ShieldAlert } from "lucide-react";
+import { DoorOpen, FileText, FolderOpen, Loader2, Printer, ShieldAlert } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/lib/auth-context";
 
@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/exams", label: "Exams", icon: FileText },
   { href: "/admin/categories", label: "Categories", icon: FolderOpen },
   { href: "/admin/offline", label: "Paper exams", icon: Printer },
+  { href: "/admin/seating", label: "Exam rooms", icon: DoorOpen },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -44,10 +45,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 print:bg-white">
       <Navbar />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 lg:gap-8">
-        <aside className="lg:w-56 shrink-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-6 lg:gap-8 print:block print:p-0 print:max-w-none">
+        <aside className="lg:w-56 shrink-0 print:hidden">
           <nav className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex lg:flex-col gap-1 lg:sticky lg:top-24">
             <div className="hidden lg:block px-3 pt-2 pb-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
               {user.role === "admin" ? "Admin" : "Instructor"}
