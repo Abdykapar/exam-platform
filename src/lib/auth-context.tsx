@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { api, User } from "./api";
+import { api, ApiError, User } from "./api";
 
 interface AuthContextType {
   user: User | null;
@@ -22,15 +22,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stored = localStorage.getItem("token");
-    if (stored) {
-      setToken(stored);
-      api.auth.getMe()
-        .then((res) => setUser(res.data.user))
-        .catch(() => { localStorage.removeItem("token"); setToken(null); })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+    const restore = stored
+      ? api.auth.getMe()
+        .then(res => { setToken(stored); setUser(res.data.user); })
+        // Only a rejected token logs out; a network error keeps it for the next visit
+        .catch(err => { if (err instanceof ApiError && err.status === 401) localStorage.removeItem("token"); })
+      : Promise.resolve();
+    restore.finally(() => setLoading(false));
   }, []);
 
   const login = async (email: string, password: string) => {

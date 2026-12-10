@@ -2,11 +2,13 @@
 import { use, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock, ChevronLeft, ChevronRight, BookOpen, AlertCircle, Flag, Check, Loader2 } from "lucide-react";
-import { api, isResultView, type Answer, type ProctoringSettings, type TakingView } from "@/lib/api";
+import { Clock, AlertCircle, Flag, Check, Loader2 } from "lucide-react";
+import { LogoMark } from "@/components/site/Brand";
+import { api, ApiError, isResultView, type Answer, type ProctoringSettings, type TakingView } from "@/lib/api";
 import ExamGuard from "@/components/exam/ExamGuard";
 import { examPasswordKey } from "@/components/exam/JoinForm";
 import { useAuth } from "@/lib/auth-context";
+import { useTranslations } from "next-intl";
 import { formatDuration, OPTION_LETTERS } from "@/lib/format";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -18,6 +20,7 @@ const isAnswered = (a?: Answer) => !!a && (a.selectedIndex != null || (a.selecte
 
 export default function TakeExamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const t = useTranslations("room");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
@@ -34,7 +37,9 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
   const [submitting, setSubmitting] = useState(false);
   const [autoSubmitted, setAutoSubmitted] = useState(false);
   /** Public exam info, loaded first to know whether the exam is proctored. */
-  const [meta, setMeta] = useState<{ title: string; proctoring: ProctoringSettings | null } | null>(null);
+  const [meta, setMeta] = useState<{ title: string; proctoring: ProctoringSettings | null; maxAttempts: number } | null>(null);
+  /** This attempt's number among the student's attempts at this exam. */
+  const [attemptNo, setAttemptNo] = useState<number | null>(null);
 
   const started = useRef(false);
   const submitted = useRef(false);
@@ -97,13 +102,22 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
     api.exams.get(id)
       .then(res => {
         const p = res.data.exam.proctoring;
-        setMeta({ title: res.data.exam.title, proctoring: p?.enabled ? p : null });
+        setMeta({ title: res.data.exam.title, proctoring: p?.enabled ? p : null, maxAttempts: res.data.exam.maxAttempts });
         if (!p?.enabled) return startAttempt();
       })
-      .catch(err => setError(err instanceof Error ? err.message : "Could not start the exam"));
-  }, [authLoading, user, id, router, startAttempt]);
+      .catch(err => setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("startFailed")));
+  }, [authLoading, user, id, router, startAttempt, t]);
 
   const attemptId = view?.attempt._id;
+
+  // "Attempt x of y": count this student's attempts at the exam up to this one
+  useEffect(() => {
+    if (!attemptId || !view) return;
+    const started = new Date(view.attempt.startedAt).getTime();
+    api.attempts.list()
+      .then(r => setAttemptNo(r.data.attempts.filter(a => a.exam === id && new Date(a.startedAt).getTime() <= started).length || 1))
+      .catch(() => {});
+  }, [attemptId, view, id]);
   // Once loaded, the attempt's snapshot decides: editing the exam mid-attempt changes nothing
   const proctoring = view ? (view.attempt.proctoring?.enabled ? view.attempt.proctoring : null) : meta?.proctoring;
 
@@ -117,9 +131,9 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
     } catch (err) {
       submitted.current = false;
       setSubmitting(false);
-      setError(err instanceof Error ? err.message : "Submission failed, please try again");
+      setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("submitFailed"));
     }
-  }, [attemptId, answers, id, router]);
+  }, [attemptId, answers, id, router, t]);
 
   /**
    * Per-question timing: locks in the current answer and moves on (Next, or the
@@ -140,11 +154,11 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
       setError("");
       applyView(res.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not go to the next question");
+      setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("nextFailed"));
     }
     advancingRef.current = false;
     setAdvancing(false);
-  }, [attemptId, current, id, router, applyView]);
+  }, [attemptId, current, id, router, applyView, t]);
 
   // Timers, driven by the server's deadlines
   useEffect(() => {
@@ -255,13 +269,11 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
 
   if (error && !view) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-8 text-center">
+      <div className="min-h-screen bg-ink-50 flex items-center justify-center p-4">
+        <div className="card rounded-[20px] max-w-md w-full p-8 text-center">
           <AlertCircle size={40} className="mx-auto text-red-500 mb-4" />
-          <p className="font-bold text-slate-800 mb-6">{error}</p>
-          <Link href={`/exams/${id}`} className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-colors">
-            Back to exam
-          </Link>
+          <p className="font-extrabold text-lg mb-6">{error}</p>
+          <Link href={`/exams/${id}`} className="btn-primary">{t("back")}</Link>
         </div>
       </div>
     );
@@ -285,8 +297,8 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
 
   if (!view || !q || timeLeft === null) {
     return guard(
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-slate-500 gap-2">
-        <Loader2 size={18} className="animate-spin" /> Preparing your exam…
+      <div className="min-h-screen bg-ink-50 flex items-center justify-center text-ink-600 font-semibold gap-2">
+        <Loader2 size={18} className="animate-spin" /> {t("preparing")}
       </div>
     );
   }
@@ -294,202 +306,171 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
   // Per-question timing shows the current question's countdown instead of the exam's
   const shown = timed ? (questionLeft ?? q.timeLimit) : timeLeft;
   const totalTime = timed ? q.timeLimit : view.exam.duration * 60;
-  const timePercent = Math.min(100, (shown / totalTime) * 100);
   const [danger, warn, caution] = timed ? [5, 10, Math.max(15, totalTime / 4)] : [60, 300, 600];
-  const timerColor = shown < danger ? "text-red-600 animate-pulse" : shown < warn ? "text-red-500" : shown < caution ? "text-amber-500" : "text-emerald-500";
-  const barColor = shown < warn ? "bg-red-500" : shown < caution ? "bg-amber-500" : "bg-emerald-500";
+  const timerCls = shown < danger ? "bg-red-600 animate-pulse" : shown < warn ? "bg-red-600" : shown < caution ? "bg-amber-600" : "bg-ink-900";
   const isLast = current === questions.length - 1;
   const answeredCount = questions.filter((_, i) => isAnswered(answers[i])).length;
   const unanswered = questions.map((_, i) => i).filter(i => !isAnswered(answers[i]));
   const flagged = questions.map((_, i) => i).filter(i => answers[i]?.isFlagged);
   const a = answers[current];
+  const maxAttempts = meta?.maxAttempts ?? 0;
+  const attemptLabel = attemptNo ? (maxAttempts ? t("attempt", { n: attemptNo, max: maxAttempts }) : t("attemptN", { n: attemptNo })) : "";
+  const b = (c: ReactNode) => <strong className="text-ink-900">{c}</strong>;
+  // Per-question timing: the bar shows the question's time; otherwise how much is answered
+  const barPercent = timed ? Math.min(100, (shown / totalTime) * 100) : (answeredCount / questions.length) * 100;
 
   return guard(
-    <div className="min-h-screen bg-slate-100 flex flex-col">
-      {/* Top bar */}
-      <header className="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-indigo-600 flex items-center justify-center shrink-0"><BookOpen size={14} className="text-white" /></div>
-            <span className="font-bold text-slate-800 text-sm truncate">{view.exam.title}</span>
+    <div className="min-h-screen bg-ink-50 flex flex-col">
+      {/* Exam bar */}
+      <header className="bg-white border-b border-ink-200 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 min-h-[72px] py-2 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <LogoMark />
+            <div className="min-w-0">
+              <div className="text-base font-extrabold truncate">{view.exam.title}</div>
+              <div className="text-[13px] font-semibold text-ink-600 flex items-center gap-1.5">
+                {saveState === "saving" && <><Loader2 size={12} className="animate-spin" /> {t("saving")}</>}
+                {saveState === "saved" && <><Check size={13} className="text-brand-600" /> {t("saved")}</>}
+                {saveState === "error" && <span className="text-red-600">{t("notSaved")}</span>}
+                {saveState === "idle" && <>{attemptLabel ? `${attemptLabel} · ` : ""}{t("info", { count: questions.length, pass: view.exam.passingScore })}</>}
+              </div>
+            </div>
           </div>
-
-          {/* Timer */}
-          <div className={`flex items-center gap-2 font-mono font-bold text-lg ${timerColor}`}>
-            <Clock size={18} />
-            {formatDuration(shown)}
-          </div>
-
           <div className="flex items-center gap-3">
-            <span className="hidden sm:flex items-center gap-1 text-xs text-slate-400 w-20 justify-end">
-              {saveState === "saving" && <><Loader2 size={12} className="animate-spin" /> Saving…</>}
-              {saveState === "saved" && <><Check size={12} className="text-emerald-500" /> Saved</>}
-              {saveState === "error" && <span className="text-red-500">Not saved</span>}
-            </span>
+            <div role="timer" aria-label={timed ? t("timeLeftQuestion") : t("timeLeft")}
+              className={`inline-flex items-center gap-2 min-h-11 px-4 rounded-xl text-white font-extrabold text-lg tabular-nums transition-colors ${timerCls}`}>
+              <Clock size={18} /> {formatDuration(shown)}
+            </div>
             {!timed && (
-              <button onClick={() => setConfirming(true)} disabled={submitting}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 rounded-lg transition-colors">
-                Submit Exam
-              </button>
+              <button onClick={() => setConfirming(true)} disabled={submitting} className="btn-primary">{t("submit")}</button>
             )}
           </div>
         </div>
-        {/* Timer bar */}
-        <div className="h-1 bg-slate-200">
-          <div className={`h-full transition-all duration-1000 ${barColor}`} style={{ width: `${timePercent}%` }} />
+        <div className="h-1 bg-ink-200">
+          <div className={`h-full transition-all duration-1000 ${timed && shown < warn ? "bg-red-600" : "bg-brand-600"}`} style={{ width: `${barPercent}%` }} />
         </div>
       </header>
 
       {error && (
-        <div className="max-w-5xl mx-auto w-full px-4 pt-4">
-          <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">{error}</div>
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 pt-6">
+          <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-semibold">{error}</div>
         </div>
       )}
 
-      <div className="flex-1 max-w-5xl mx-auto w-full px-4 py-8 grid lg:grid-cols-4 gap-6">
-
-        {/* Question panel */}
-        <div className="lg:col-span-3 space-y-6">
-          {/* Progress */}
-          <div className="flex items-center justify-between text-sm text-slate-500">
-            <span>Question {current + 1} of {questions.length}</span>
-            <span>{answeredCount} answered · {flagged.length} flagged</span>
-          </div>
-          <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-            <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${((current + 1) / questions.length) * 100}%` }} />
-          </div>
-
-          {/* Question card */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-7">
-            <div className="flex items-start justify-between gap-4 mb-2">
-              <h2 className="text-lg font-bold text-slate-800 leading-relaxed whitespace-pre-line">{q.text}</h2>
-              <button onClick={toggleFlag} title="Flag for review (F)"
-                className={`shrink-0 p-2 rounded-lg transition-colors ${a?.isFlagged ? "bg-amber-100 text-amber-600" : "bg-slate-100 text-slate-400 hover:bg-amber-50 hover:text-amber-500"}`}>
-                <Flag size={16} />
-              </button>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-8 flex flex-wrap gap-6 items-start">
+        <section aria-label="Question" className="flex-[999_1_560px] min-w-0 card rounded-[20px] p-6 sm:p-8">
+          <div className="flex justify-between items-center gap-3 mb-[18px]">
+            <div className="text-sm font-bold text-ink-600">
+              {t("questionOf", { n: current + 1, total: questions.length })} · {q.type === "multiple" ? t("selectAll") : t("selectOne")} · {t("points", { count: q.points })}
             </div>
-            <p className="text-xs text-slate-400 mb-6">
-              {q.type === "multiple" ? "Select all correct answers" : "Select one answer"} · {q.points} point{q.points > 1 ? "s" : ""}
-            </p>
+            {a?.isFlagged && <span className="text-xs font-extrabold text-[#9A3412] bg-[#FDECE4] px-2.5 py-1 rounded-full shrink-0">{t("flagged")}</span>}
+          </div>
+          <p className="mb-7 text-xl sm:text-2xl leading-[1.45] font-bold whitespace-pre-line">{q.text}</p>
 
-            <div className="space-y-3">
-              {q.options.map((opt, i) => {
-                const selected = q.type === "multiple" ? !!a?.selectedIndexes?.includes(i) : a?.selectedIndex === i;
-                return (
-                  <button key={i} onClick={() => select(i)}
-                    className={`w-full text-left px-5 py-4 rounded-xl border-2 text-sm font-medium transition-all ${
-                      selected
-                        ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-                        : "border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50"
-                    }`}>
-                    <span className={`inline-flex w-7 h-7 items-center justify-center mr-3 text-xs font-bold ${
-                      q.type === "multiple" ? "rounded-md" : "rounded-full"
-                    } ${selected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500"}`}>
-                      {q.type === "multiple" && selected ? <Check size={14} /> : OPTION_LETTERS[i]}
-                    </span>
-                    {opt}
-                  </button>
-                );
-              })}
-            </div>
+          <div role={q.type === "multiple" ? "group" : "radiogroup"} aria-label={t("options")} className="flex flex-col gap-3">
+            {q.options.map((opt, i) => {
+              const selected = q.type === "multiple" ? !!a?.selectedIndexes?.includes(i) : a?.selectedIndex === i;
+              return (
+                <button key={i} type="button" onClick={() => select(i)}
+                  role={q.type === "multiple" ? "checkbox" : "radio"} aria-checked={selected}
+                  className={`w-full flex items-center gap-3.5 text-left min-h-[58px] px-4 py-3 rounded-[14px] border-[1.5px] text-base font-semibold transition-colors cursor-pointer ${
+                    selected ? "border-brand-600 bg-brand-50" : "border-ink-300 bg-white hover:border-brand-300"
+                  }`}>
+                  <span className={`w-8 h-8 inline-flex items-center justify-center text-sm font-extrabold shrink-0 ${
+                    q.type === "multiple" ? "rounded-lg" : "rounded-full"
+                  } ${selected ? "bg-brand-600 text-white" : "border-[1.5px] border-ink-300"}`}>
+                    {q.type === "multiple" && selected ? <Check size={16} /> : OPTION_LETTERS[i]}
+                  </span>
+                  <span className="whitespace-pre-line">{opt}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Navigation */}
-          {timed ? (
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-xs text-slate-400">You can&apos;t return to a question after moving on.</p>
-              <button onClick={advance} disabled={advancing}
-                className={`flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-sm rounded-xl transition-colors disabled:opacity-60 ${
-                  isLast ? "bg-emerald-600 hover:bg-emerald-700" : "bg-indigo-600 hover:bg-indigo-700"
-                }`}>
-                {advancing && <Loader2 size={16} className="animate-spin" />}
-                {isLast ? <>Finish <Check size={16} /></> : <>Next <ChevronRight size={16} /></>}
-              </button>
-            </div>
-          ) : (
-          <div className="flex justify-between">
-            <button onClick={() => setCurrent(c => Math.max(0, c - 1))} disabled={current === 0}
-              className="flex items-center gap-2 px-5 py-2.5 border border-slate-200 text-slate-600 font-semibold text-sm rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-              <ChevronLeft size={16} /> Previous
-            </button>
-            {current === questions.length - 1 ? (
-              <button onClick={() => setConfirming(true)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition-colors">
-                Finish <Check size={16} />
-              </button>
+          <div className="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t border-ink-100">
+            {timed ? (
+              <>
+                <p className="text-[13px] font-semibold text-ink-600">{t("oneWayNote")}</p>
+                <button onClick={advance} disabled={advancing} className="btn-dark">
+                  {advancing && <Loader2 size={16} className="animate-spin" />}
+                  {isLast ? t("finishExam") : t("next")}
+                </button>
+              </>
             ) : (
-              <button onClick={() => setCurrent(c => Math.min(questions.length - 1, c + 1))}
-                className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition-colors">
-                Next <ChevronRight size={16} />
-              </button>
-            )}
-          </div>
-          )}
-          <p className="text-xs text-slate-400 text-center hidden sm:block">
-            Shortcuts: 1–{q.options.length} select{timed ? "" : " · ← → navigate"} · F flag
-          </p>
-        </div>
-
-        {/* Question navigator */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sticky top-24">
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Questions</p>
-            <div className="grid grid-cols-5 gap-1.5">
-              {questions.map((_, i) => {
-                const isCurrent = i === current;
-                return (
-                  <button key={i} onClick={() => setCurrent(i)} disabled={timed}
-                    className={`w-full aspect-square rounded-lg text-xs font-bold transition-all disabled:cursor-default ${
-                      isCurrent ? "ring-2 ring-indigo-500 ring-offset-1" : ""
-                    } ${
-                      answers[i]?.isFlagged ? "bg-amber-100 text-amber-700 border border-amber-300" :
-                      isAnswered(answers[i]) ? "bg-indigo-600 text-white" :
-                      "bg-slate-100 text-slate-500 hover:bg-indigo-50"
-                    }`}>
-                    {i + 1}
+              <>
+                <button onClick={() => setCurrent(c => Math.max(0, c - 1))} disabled={current === 0} className="btn-secondary">{t("prev")}</button>
+                <div className="flex gap-3">
+                  <button onClick={toggleFlag} title="Flag for review (F)"
+                    className="inline-flex items-center justify-center gap-2 min-h-11 px-[18px] rounded-xl border border-[#F3C7B2] bg-[#FFF7F3] text-[#9A3412] font-bold text-sm hover:bg-[#FDECE4] cursor-pointer">
+                    <Flag size={15} /> {a?.isFlagged ? t("unflag") : t("flag")}
                   </button>
-                );
-              })}
-            </div>
-            <div className="mt-4 space-y-2">
-              {[
-                { color: "bg-indigo-600", label: "Answered" },
-                { color: "bg-amber-100 border border-amber-300", label: "Flagged" },
-                { color: "bg-slate-100", label: "Not answered" },
-              ].map(({ color, label }) => (
-                <div key={label} className="flex items-center gap-2">
-                  <div className={`w-4 h-4 rounded ${color}`} />
-                  <span className="text-xs text-slate-500">{label}</span>
+                  {isLast
+                    ? <button onClick={() => setConfirming(true)} className="btn-primary">{t("finish")}</button>
+                    : <button onClick={() => setCurrent(c => Math.min(questions.length - 1, c + 1))} className="btn-dark">{t("next")}</button>}
                 </div>
-              ))}
-            </div>
-
-            {!timed && unanswered.length > 0 && (
-              <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2">
-                <AlertCircle size={14} className="text-amber-500 shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-700">{unanswered.length} question{unanswered.length > 1 ? "s" : ""} unanswered</p>
-              </div>
+              </>
             )}
           </div>
-        </div>
-      </div>
+          <p className="text-xs font-semibold text-ink-400 text-center mt-5 hidden sm:block">
+            {t(timed ? "shortcuts" : "shortcutsNav", { n: q.options.length })}
+          </p>
+        </section>
+
+        <aside aria-label={t("map")} className="flex-[1_1_280px] lg:max-w-[340px] card rounded-[20px] p-[22px] lg:sticky lg:top-28">
+          <div className="flex justify-between items-baseline mb-4">
+            <span className="text-base font-extrabold">{t("questions")}</span>
+            <span className="text-[13px] font-bold text-ink-600">{t("answeredOf", { n: answeredCount, total: questions.length })}</span>
+          </div>
+          <div className="grid grid-cols-8 gap-1.5">
+            {questions.map((_, i) => {
+              const isCurrent = i === current;
+              const state = isCurrent ? "current" : answers[i]?.isFlagged ? "flagged" : isAnswered(answers[i]) ? "answered" : "empty";
+              return (
+                <button key={i} onClick={() => setCurrent(i)} disabled={timed} aria-label={t("cell", { n: i + 1, state: t(`state${state[0].toUpperCase()}${state.slice(1)}` as "stateCurrent") })}
+                  className={`aspect-square rounded-lg border text-xs font-extrabold transition-colors disabled:cursor-default cursor-pointer ${
+                    isCurrent ? "bg-ink-900 border-ink-900 text-white" :
+                    state === "flagged" ? "bg-[#FDECE4] border-[#F3A27F] text-[#9A3412]" :
+                    state === "answered" ? "bg-brand-100 border-brand-300 text-brand-700" :
+                    "bg-white border-ink-300 text-ink-900 hover:border-brand-600"
+                  }`}>
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-col gap-2 mt-[18px] text-[13px] font-semibold text-ink-600">
+            {[
+              ["bg-brand-100 border-brand-300", t("legendAnswered")],
+              ["bg-[#FDECE4] border-[#F3A27F]", t("legendFlagged")],
+              ["bg-white border-ink-300", t("legendEmpty")],
+            ].map(([cls, label]) => (
+              <span key={label} className="flex items-center gap-2"><span aria-hidden="true" className={`w-3.5 h-3.5 rounded border ${cls}`} />{label}</span>
+            ))}
+          </div>
+          <div className="mt-5 text-[13px] leading-normal text-ink-600 bg-ink-50 rounded-xl p-3">
+            {timed
+              ? t.rich("oneWay", { b })
+              : t.rich("savedNote", { b })}
+          </div>
+        </aside>
+      </main>
 
       {/* Submit confirmation */}
       {confirming && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => !submitting && setConfirming(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7" onClick={e => e.stopPropagation()}>
-            <h2 className="text-xl font-extrabold text-slate-900 mb-2">Submit your exam?</h2>
-            <p className="text-sm text-slate-500 mb-5">You can&apos;t change your answers after submitting.</p>
+        <div className="fixed inset-0 z-50 bg-ink-900/50 flex items-center justify-center p-4" onClick={() => !submitting && setConfirming(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="submit-title" className="bg-white rounded-[20px] shadow-2xl max-w-md w-full p-7" onClick={e => e.stopPropagation()}>
+            <h2 id="submit-title" className="text-xl font-extrabold mb-2">{t("confirmTitle")}</h2>
+            <p className="text-sm text-ink-600 mb-5">{t("confirmText")}</p>
             {[
-              { list: unanswered, label: "Unanswered", style: "bg-red-50 text-red-700 border-red-200" },
-              { list: flagged, label: "Flagged for review", style: "bg-amber-50 text-amber-700 border-amber-200" },
+              { list: unanswered, label: t("unanswered", { count: unanswered.length }), style: "bg-red-50 text-red-700 border-red-200" },
+              { list: flagged, label: t("flaggedCount", { count: flagged.length }), style: "bg-[#FFF7F3] text-[#9A3412] border-[#F3C7B2]" },
             ].filter(g => g.list.length > 0).map(g => (
               <div key={g.label} className={`mb-3 p-3 rounded-xl border text-sm ${g.style}`}>
-                <div className="font-semibold mb-2">{g.label}: {g.list.length}</div>
+                <div className="font-bold mb-2">{g.label}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {g.list.map(i => (
                     <button key={i} onClick={() => { setCurrent(i); setConfirming(false); }}
-                      className="w-8 h-8 rounded-lg bg-white border border-current text-xs font-bold hover:opacity-80">
+                      className="w-8 h-8 rounded-lg bg-white border border-current text-xs font-bold hover:opacity-80 cursor-pointer">
                       {i + 1}
                     </button>
                   ))}
@@ -497,13 +478,9 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
               </div>
             ))}
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setConfirming(false)} disabled={submitting}
-                className="flex-1 border border-slate-200 text-slate-700 font-semibold py-3 rounded-xl hover:bg-slate-50 transition-colors">
-                Keep working
-              </button>
-              <button onClick={() => submit()} disabled={submitting}
-                className="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors">
-                {submitting && <Loader2 size={16} className="animate-spin" />} Submit
+              <button onClick={() => setConfirming(false)} disabled={submitting} className="btn-secondary flex-1">{t("keepWorking")}</button>
+              <button onClick={() => submit()} disabled={submitting} className="btn-primary flex-1">
+                {submitting && <Loader2 size={16} className="animate-spin" />} {t("confirmSubmit")}
               </button>
             </div>
           </div>

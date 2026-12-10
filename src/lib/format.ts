@@ -24,3 +24,6 @@ export const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
 export function fileSafe(name: string) {
   return name.trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-").slice(0, 80);
 }
+
+/** Levels the exams API can filter by (?difficulty=). Shared by the home search and the catalogue. */
+export const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"] as const;

@@ -19,7 +19,7 @@ function NewSessionForm({ onCancel }: { onCancel: () => void }) {
 
   useEffect(() => {
     api.instructor.exams.list()
-      .then(res => setExams(res.data.exams.filter(e => e.questionCount > 0)))
+      .then(res => setExams(res.data.exams.filter(e => (e.poolSize ?? e.questionCount) > 0)))
       .catch(err => setError(errMsg(err, "Failed to load exams")));
   }, []);
 
@@ -37,8 +37,8 @@ function NewSessionForm({ onCancel }: { onCancel: () => void }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-6 space-y-5">
-      <h2 className="font-bold text-slate-800">New paper exam</h2>
+    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-brand-200 p-6 space-y-5">
+      <h2 className="font-bold text-ink-900">New paper exam</h2>
       <ErrorBanner message={error} />
       <Field label="Exam" hint="Questions are copied now, so later edits to the exam won't change printed sheets.">
         <select className={inputCls} value={exam} required
@@ -48,7 +48,7 @@ function NewSessionForm({ onCancel }: { onCancel: () => void }) {
             if (picked && !name) setName(picked.title);
           }}>
           <option value="" disabled>{exams ? "Choose an exam" : "Loading…"}</option>
-          {exams?.map(e => <option key={e._id} value={e._id}>{e.emoji} {e.title} ({e.questionCount} questions)</option>)}
+          {exams?.map(e => <option key={e._id} value={e._id}>{e.emoji} {e.title} ({e.poolSize ?? e.questionCount} questions)</option>)}
         </select>
         {exams?.length === 0 && <span className="block text-xs text-amber-600 mt-1">You need an exam with at least one question first.</span>}
       </Field>
@@ -64,7 +64,7 @@ function NewSessionForm({ onCancel }: { onCancel: () => void }) {
         <div className="flex gap-2">
           {[1, 2, 3, 4].map(n => (
             <button key={n} type="button" onClick={() => setVariants(n)}
-              className={`w-24 py-2.5 rounded-xl border-2 text-sm font-semibold transition-colors ${variants === n ? "border-indigo-600 bg-indigo-50 text-indigo-700" : "border-slate-200 text-slate-600 hover:border-indigo-300"}`}>
+              className={`w-24 py-2.5 rounded-xl border-2 text-sm font-semibold transition-colors ${variants === n ? "border-brand-600 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600 hover:border-brand-300"}`}>
               {"ABCD".slice(0, n).split("").join(" · ")}
             </button>
           ))}
@@ -95,8 +95,8 @@ export default function OfflineSessionsPage() {
     <div className="space-y-6 max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Paper exams</h1>
-          <p className="text-sm text-slate-500 mt-1">Print booklets and bubble answer sheets, then enter or scan the filled sheets to grade them.</p>
+          <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900">Paper exams</h1>
+          <p className="text-sm text-ink-600 mt-1">Print booklets and bubble answer sheets, then enter or scan the filled sheets to grade them.</p>
         </div>
         {!creating && <button onClick={() => setCreating(true)} className={btnPrimary}><Plus size={16} /> New paper exam</button>}
       </div>
@@ -104,29 +104,29 @@ export default function OfflineSessionsPage() {
       <ErrorBanner message={error} />
       {creating && <NewSessionForm onCancel={() => setCreating(false)} />}
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
-        {sessions === null && !error && <div className="h-40 animate-pulse bg-slate-50 rounded-2xl" />}
+      <div className="bg-white rounded-2xl border border-ink-200 divide-y divide-ink-100">
+        {sessions === null && !error && <div className="h-40 animate-pulse bg-ink-50 rounded-2xl" />}
         {sessions?.length === 0 && (
-          <div className="text-center py-16 text-slate-500">
-            <Printer size={36} className="mx-auto mb-3 text-slate-300" />
-            <p className="font-semibold text-slate-700">No paper exams yet</p>
+          <div className="text-center py-16 text-ink-600">
+            <Printer size={36} className="mx-auto mb-3 text-ink-300" />
+            <p className="font-semibold text-ink-900">No paper exams yet</p>
             <p className="text-sm mt-1">Create one to print answer sheets for a class.</p>
           </div>
         )}
         {sessions?.map(s => (
-          <Link key={s._id} href={`/admin/offline/${s._id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-colors">
+          <Link key={s._id} href={`/admin/offline/${s._id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-ink-50 transition-colors">
             <span className="text-2xl">{s.examEmoji}</span>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-slate-800 truncate">{s.name}</div>
-              <div className="text-xs text-slate-500 truncate">
+              <div className="font-semibold text-ink-900 truncate">{s.name}</div>
+              <div className="text-xs text-ink-600 truncate">
                 {[s.examTitle, formatDate(s.date), `Versions ${s.versions.join(", ")}`].filter(Boolean).join(" · ")}
               </div>
             </div>
-            <div className="text-right text-xs text-slate-500 whitespace-nowrap">
-              <div className="font-semibold text-slate-700 text-sm">{s.sheetCount} sheet{s.sheetCount === 1 ? "" : "s"}</div>
+            <div className="text-right text-xs text-ink-600 whitespace-nowrap">
+              <div className="font-semibold text-ink-900 text-sm">{s.sheetCount} sheet{s.sheetCount === 1 ? "" : "s"}</div>
               {s.sheetCount > 0 && <div>avg {s.avgScore}% · {s.passedCount} passed</div>}
             </div>
-            <ChevronRight size={16} className="text-slate-300" />
+            <ChevronRight size={16} className="text-ink-300" />
           </Link>
         ))}
       </div>

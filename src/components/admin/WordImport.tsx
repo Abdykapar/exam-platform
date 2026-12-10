@@ -79,17 +79,17 @@ export default function WordImport({
   const count = parsed?.questions.length ?? 0;
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-5 space-y-4">
+    <div className="bg-white rounded-2xl border-2 border-brand-200 p-5 space-y-4">
       <div>
-        <h3 className="font-bold text-slate-800">Import questions from Word</h3>
-        <p className="text-xs text-slate-500 mt-1">
+        <h3 className="font-bold text-ink-900">Import questions from Word</h3>
+        <p className="text-xs text-ink-600 mt-1">
           Number each question, letter its options A) B) C)…, and end it with an <code>Answer:</code> line.
           Word&apos;s automatic numbering works too. Images aren&apos;t imported.
         </p>
       </div>
 
       {!parsed && (
-        <pre className="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600 whitespace-pre-wrap">{EXAMPLE}</pre>
+        <pre className="text-xs bg-ink-50 border border-ink-200 rounded-xl p-3 text-ink-600 whitespace-pre-wrap">{EXAMPLE}</pre>
       )}
 
       <ErrorBanner message={error} />
@@ -99,8 +99,8 @@ export default function WordImport({
 
       {parsed && (
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-slate-700">
-            {fileName}: <span className="text-emerald-700">{count} question{count === 1 ? "" : "s"} ready</span>
+          <p className="text-sm font-semibold text-ink-900">
+            {fileName}: <span className="text-brand-700">{count} question{count === 1 ? "" : "s"} ready</span>
             {parsed.errors.length > 0 && <span className="text-red-600"> · {parsed.errors.length} with problems (will be skipped)</span>}
           </p>
 
@@ -124,21 +124,21 @@ export default function WordImport({
               {parsed.questions.map((q, i) => {
                 const right = correctSet(q);
                 return (
-                  <li key={i} className="border border-slate-200 rounded-xl p-3">
-                    <p className="text-sm font-semibold text-slate-800 whitespace-pre-line">
+                  <li key={i} className="border border-ink-200 rounded-xl p-3">
+                    <p className="text-sm font-semibold text-ink-900 whitespace-pre-line">
                       {i + 1}. {q.text}
-                      {q.type === "multiple" && <span className="ml-2 text-xs font-normal text-slate-400">multiple answers</span>}
+                      {q.type === "multiple" && <span className="ml-2 text-xs font-normal text-ink-400">multiple answers</span>}
                     </p>
                     <ul className="mt-1.5 grid sm:grid-cols-2 gap-1">
                       {q.options.map((o, oi) => (
-                        <li key={oi} className={`flex items-center gap-2 text-xs px-2 py-1 rounded-md ${right.has(oi) ? "bg-emerald-50 text-emerald-800 font-medium" : "text-slate-600"}`}>
+                        <li key={oi} className={`flex items-center gap-2 text-xs px-2 py-1 rounded-md ${right.has(oi) ? "bg-brand-50 text-brand-800 font-medium" : "text-ink-600"}`}>
                           <span className="font-bold w-3">{OPTION_LETTERS[oi]}</span>
                           <span className="flex-1 min-w-0 truncate">{o}</span>
-                          {right.has(oi) && <Check size={12} className="text-emerald-600 shrink-0" />}
+                          {right.has(oi) && <Check size={12} className="text-brand-600 shrink-0" />}
                         </li>
                       ))}
                     </ul>
-                    {q.explanation && <p className="mt-1.5 text-xs text-slate-500">💡 {q.explanation}</p>}
+                    {q.explanation && <p className="mt-1.5 text-xs text-ink-600">💡 {q.explanation}</p>}
                   </li>
                 );
               })}

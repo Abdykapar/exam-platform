@@ -1,4 +1,5 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+// Relative by default: Next rewrites /api/* to the backend (see next.config.ts).
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "/api").replace(/\/$/, "");
 
 function getToken() {
   if (typeof window === "undefined") return null;
@@ -17,12 +18,17 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         ...options.headers,
       },
     });
-  } catch {
-    throw new ApiError("Cannot reach the server. Is the backend running?", 0);
+  } catch (err) {
+    // Technical detail for developers only; the UI shows a friendly message for status 0
+    console.error(`[api] ${path} failed:`, err);
+    throw new ApiError("Network error", 0);
   }
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.message || "Request failed", res.status);
+  if (!res.ok) {
+    if (res.status >= 500) console.error(`[api] ${path} → ${res.status}`, data);
+    throw new ApiError(data.message || "Request failed", res.status);
+  }
   return data;
 }
 
@@ -36,14 +42,20 @@ async function upload<T>(path: string, form: FormData): Promise<T> {
       body: form,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-  } catch {
-    throw new ApiError("Cannot reach the server. Is the backend running?", 0);
+  } catch (err) {
+    // Technical detail for developers only; the UI shows a friendly message for status 0
+    console.error(`[api] ${path} failed:`, err);
+    throw new ApiError("Network error", 0);
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.message || "Request failed", res.status);
+  if (!res.ok) {
+    if (res.status >= 500) console.error(`[api] ${path} → ${res.status}`, data);
+    throw new ApiError(data.message || "Request failed", res.status);
+  }
   return data;
 }
 
+/** status 0 = network failure. 4xx messages come from the API and are meant for users; 0 and 5xx are not. */
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -209,6 +221,15 @@ export const api = {
     },
   },
 
+  certificates: {
+    /**
+     * TODO(backend): no such endpoint yet, so every lookup currently answers 404 ("not found").
+     * Expected: GET /api/certificates/:id (public, no auth) → 200 { data: { certificate: Certificate } },
+     * or 404 when no certificate has that id. Ids look like BLM-2026-048213.
+     */
+    verify: (id: string) => request<Res<{ certificate: Certificate }>>(`/certificates/${encodeURIComponent(id)}`),
+  },
+
   dashboard: {
     get: () =>
       request<Res<{ stats: DashboardStats; recentAttempts: RecentAttempt[]; scoreHistory: number[] }>>("/dashboard"),
@@ -221,8 +242,10 @@ export async function download(path: string, filename: string) {
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  } catch {
-    throw new ApiError("Cannot reach the server. Is the backend running?", 0);
+  } catch (err) {
+    // Technical detail for developers only; the UI shows a friendly message for status 0
+    console.error(`[api] ${path} failed:`, err);
+    throw new ApiError("Network error", 0);
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -277,7 +300,10 @@ export interface Exam {
   difficulty: Difficulty;
   duration: number;
   passingScore: number;
+  /** Questions one student gets (fewer than poolSize when questionsPerAttempt is set). */
   questionCount: number;
+  /** All questions in the exam. */
+  poolSize?: number;
   instructor: User | string;
   emoji: string;
   enrolledCount: number;
@@ -285,6 +311,8 @@ export interface Exam {
   tags: string[];
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
+  /** Question bank: each student gets this many random questions. 0 = all. */
+  questionsPerAttempt?: number;
   maxAttempts: number;
   perQuestionTiming?: boolean;
   /** Link-only exam: students need the password to start. */
@@ -312,6 +340,7 @@ export interface ExamInput {
   tags?: string[];
   shuffleQuestions?: boolean;
   shuffleOptions?: boolean;
+  questionsPerAttempt?: number;
   maxAttempts?: number;
   perQuestionTiming?: boolean;
   /** Empty = no password. */
@@ -423,7 +452,7 @@ export interface QuestionInput {
 
 export type InstructorQuestion = QuestionInput & { _id: string; type: QuestionType; points: number };
 
-export type InstructorExam = Omit<Exam, "questionCount" | "requiresPassword"> & {
+export type InstructorExam = Omit<Exam, "questionCount" | "poolSize" | "requiresPassword"> & {
   questions: InstructorQuestion[];
   accessPassword?: string;
 };
@@ -508,6 +537,19 @@ export interface ReviewQuestion {
   /** Missing when the answers are hidden. */
   isCorrect?: boolean;
   isFlagged: boolean;
+}
+
+/** A passed attempt's public certificate record (see api.certificates.verify). */
+export interface Certificate {
+  id: string;
+  holderName: string;
+  examTitle: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  issuedAt: string;
+  /** Who set the exam, e.g. "Marat Bekov". */
+  issuer: string;
 }
 
 export interface DashboardStats {

@@ -1,25 +1,111 @@
 @import "tailwindcss";
 
-:root {
-  --primary: #4f46e5;
-  --primary-dark: #3730a3;
-  --primary-light: #e0e7ff;
-  --accent: #06b6d4;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --bg: #f8fafc;
-  --card: #ffffff;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --text-2: #475569;
-  --text-3: #94a3b8;
+/* Manrope, self-hosted (variable font, weights 200–800). Licence: public/fonts/OFL.txt.
+   cyrillic-ext carries the Kyrgyz letters ө ү ң. */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { background: var(--bg); color: var(--text); }
+/* Bilim design tokens. brand = teal accent, ink = green-tinted neutrals. */
+@theme {
+  --font-sans: "Manrope", system-ui, sans-serif;
+
+  --color-brand-50: #eaf6f2;
+  --color-brand-100: #ddf0ea;
+  --color-brand-200: #bfe6da;
+  --color-brand-300: #9ccfc3;
+  --color-brand-400: #5fb8a2;
+  --color-brand-500: #1f9a80;
+  --color-brand-600: #0e7c66;
+  --color-brand-700: #0a5e4d;
+  --color-brand-800: #08493c;
+  --color-brand-900: #06352c;
+  --color-brand-950: #04241e;
+
+  --color-ink-50: #f2f6f5;
+  --color-ink-100: #ebf1ef;
+  --color-ink-200: #e4ecea;
+  --color-ink-300: #d5e3df;
+  --color-ink-400: #6f847e;
+  --color-ink-500: #5e746e;
+  --color-ink-600: #3e5650;
+  --color-ink-700: #2c433d;
+  --color-ink-800: #1c3a33;
+  --color-ink-900: #0b1f1a;
+  --color-ink-950: #06130f;
+}
+
+/* Base rules live in the base layer so Tailwind utilities (text-white etc.) always win.
+   Unlayered CSS would override every utility class. */
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { background: #ffffff; color: var(--color-ink-900); }
+}
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--color-ink-300); border-radius: 3px; }
+
+@layer utilities {
+  .sr-only-b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-[18px] rounded-xl bg-brand-600 text-white font-bold text-sm transition-colors hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-[18px] rounded-xl bg-white text-ink-900 font-bold text-sm border border-ink-300 transition-colors hover:border-brand-600 hover:text-brand-600 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
+  }
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-[18px] rounded-xl bg-ink-900 text-white font-bold text-sm transition-colors hover:bg-ink-800 disabled:opacity-60 cursor-pointer;
+  }
+  .chip {
+    @apply inline-flex items-center min-h-10 px-4 rounded-full bg-white border border-ink-300 text-ink-900 text-sm font-semibold transition-colors hover:border-brand-600 hover:text-brand-600;
+  }
+  .tag {
+    @apply inline-flex items-center text-xs font-bold text-brand-600 bg-brand-100 px-2.5 py-1 rounded-full;
+  }
+  .card {
+    @apply bg-white border border-ink-200 rounded-2xl;
+  }
+  .card-hover {
+    @apply transition-[box-shadow,border-color] hover:border-brand-300 hover:shadow-[0_12px_32px_-12px_rgba(11,31,26,.18)];
+  }
+  .input {
+    @apply w-full min-h-11 px-3 rounded-[10px] border border-ink-300 bg-white text-sm font-semibold text-ink-900 placeholder:text-ink-400 placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-brand-600/25 focus:border-brand-600 transition-colors;
+  }
+  textarea.input { @apply py-2.5 leading-relaxed; }
+  .stat {
+    @apply bg-white border border-ink-200 rounded-2xl p-[18px];
+  }
+}

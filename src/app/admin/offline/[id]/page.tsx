@@ -31,10 +31,10 @@ export default function OfflineSessionPage({ params }: { params: Promise<{ id: s
     return error ? (
       <div className="space-y-4">
         <ErrorBanner message={error} />
-        <Link href="/admin/offline" className="text-indigo-600 font-semibold hover:underline">Back to paper exams</Link>
+        <Link href="/admin/offline" className="text-brand-600 font-semibold hover:underline">Back to paper exams</Link>
       </div>
     ) : (
-      <div className="h-64 bg-white rounded-2xl border border-slate-200 animate-pulse" />
+      <div className="h-64 bg-white rounded-2xl border border-ink-200 animate-pulse" />
     );
   }
 
@@ -97,20 +97,20 @@ export default function OfflineSessionPage({ params }: { params: Promise<{ id: s
     <div className="space-y-6 max-w-5xl">
       {/* Header */}
       <div>
-        <Link href="/admin/offline" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-indigo-600 mb-2">
+        <Link href="/admin/offline" className="inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand-600 mb-2">
           <ChevronLeft size={15} /> Paper exams
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-4xl">{session.examEmoji}</span>
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold text-slate-900 truncate">{session.name}</h1>
-              <p className="text-sm text-slate-500">
+              <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900 truncate">{session.name}</h1>
+              <p className="text-sm text-ink-600">
                 {[session.examTitle, formatDate(session.date), `${session.questionCount} questions`, `pass mark ${session.passingScore}%`].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
-          <button onClick={removeSession} className="p-2 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600" title="Delete session">
+          <button onClick={removeSession} className="p-2 rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600" title="Delete session">
             <Trash2 size={17} />
           </button>
         </div>
@@ -119,21 +119,21 @@ export default function OfflineSessionPage({ params }: { params: Promise<{ id: s
       <ErrorBanner message={error} />
 
       {/* 1. Print */}
-      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h2 className="font-bold text-slate-800 mb-1">1. Print</h2>
-        <p className="text-sm text-slate-500 mb-4">
+      <section className="bg-white rounded-2xl border border-ink-200 p-5">
+        <h2 className="font-bold text-ink-900 mb-1">1. Print</h2>
+        <p className="text-sm text-ink-600 mb-4">
           Print one booklet and one answer sheet per student, matching their version. Sheets of the same version can be photocopied.
         </p>
         <div className="space-y-2">
           {session.variants.map(v => (
             <div key={v.letter} className="flex flex-wrap items-center gap-2">
-              <span className="w-24 text-sm font-semibold text-slate-700">Version {v.letter}</span>
+              <span className="w-24 text-sm font-semibold text-ink-900">Version {v.letter}</span>
               <DownloadButton id={`booklet${v.letter}`} onClick={() => pdf("booklet", v.letter)}>Booklet</DownloadButton>
               <DownloadButton id={`answer-sheet${v.letter}`} onClick={() => pdf("answer-sheet", v.letter)}>Answer sheet</DownloadButton>
             </div>
           ))}
-          <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100">
-            <span className="w-24 text-sm font-semibold text-slate-700">Teacher</span>
+          <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-ink-100">
+            <span className="w-24 text-sm font-semibold text-ink-900">Teacher</span>
             <button onClick={() => pdf("answer-key")} disabled={busy !== null} className={`${btnSecondary} !py-2 !px-3`}>
               {busy === "answer-key" ? <Loader2 size={15} className="animate-spin" /> : <FileKey size={15} />} Answer key (all versions)
             </button>
@@ -143,28 +143,28 @@ export default function OfflineSessionPage({ params }: { params: Promise<{ id: s
 
       {/* 2. Enter answers */}
       <section className="space-y-2">
-        <h2 className="font-bold text-slate-800">2. Grade the filled sheets</h2>
+        <h2 className="font-bold text-ink-900">2. Grade the filled sheets</h2>
         {editing ? (
           <SheetEntry key={editing._id} session={session} editing={editing} onSaved={saved} onCancel={() => setEditing(null)} />
         ) : (
           <SheetEntry session={session} onSaved={saved} />
         )}
-        <p className="text-xs text-slate-400">Scanning sheets automatically is coming next: for now, type the answers from each sheet.</p>
+        <p className="text-xs text-ink-400">Scanning sheets automatically is coming next: for now, type the answers from each sheet.</p>
       </section>
 
       {/* 3. Results */}
-      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <section className="bg-white rounded-2xl border border-ink-200">
         <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-4">
           <div>
-            <h2 className="font-bold text-slate-800">3. Results</h2>
-            <p className="text-sm text-slate-500">
+            <h2 className="font-bold text-ink-900">3. Results</h2>
+            <p className="text-sm text-ink-600">
               {sheets.length} sheet{sheets.length === 1 ? "" : "s"}
               {sheets.length > 0 && ` · average ${avg}% · ${passed} passed (${Math.round((passed / sheets.length) * 100)}%)`}
             </p>
           </div>
           <div className="flex gap-2">
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
               <input className={`${inputCls} !py-2 pl-8 w-44`} placeholder="Name or #" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
             <button onClick={() => fetchFile("csv", api.offline.csvPath(session._id), `${base}-results.csv`)} disabled={busy !== null || !sheets.length}
@@ -174,11 +174,11 @@ export default function OfflineSessionPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
         {sheets.length === 0 ? (
-          <p className="text-center text-sm text-slate-500 pb-10">No sheets entered yet.</p>
+          <p className="text-center text-sm text-ink-600 pb-10">No sheets entered yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+              <thead className="bg-ink-50 text-ink-600 text-xs uppercase tracking-wide">
                 <tr>
                   <th className="text-left font-semibold px-5 py-2.5">#</th>
                   <th className="text-left font-semibold px-3 py-2.5">Name</th>
@@ -189,25 +189,25 @@ export default function OfflineSessionPage({ params }: { params: Promise<{ id: s
                   <th className="px-5 py-2.5" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {visible.map(s => (
-                  <tr key={s._id} className={editing?._id === s._id ? "bg-indigo-50/50" : ""}>
-                    <td className="px-5 py-2.5 text-slate-400 font-mono">{s.number}</td>
-                    <td className="px-3 py-2.5 font-medium text-slate-800">{s.studentName || <span className="text-slate-400 font-normal">No name</span>}</td>
-                    <td className="px-3 py-2.5 text-center font-semibold text-slate-600">{s.variant}</td>
-                    <td className="px-3 py-2.5 text-right font-bold text-slate-800">{s.score}%</td>
-                    <td className="px-3 py-2.5 text-right text-slate-500">{s.correctCount}/{s.totalQuestions}</td>
+                  <tr key={s._id} className={editing?._id === s._id ? "bg-brand-50/50" : ""}>
+                    <td className="px-5 py-2.5 text-ink-400 font-mono">{s.number}</td>
+                    <td className="px-3 py-2.5 font-medium text-ink-900">{s.studentName || <span className="text-ink-400 font-normal">No name</span>}</td>
+                    <td className="px-3 py-2.5 text-center font-semibold text-ink-600">{s.variant}</td>
+                    <td className="px-3 py-2.5 text-right font-bold text-ink-900">{s.score}%</td>
+                    <td className="px-3 py-2.5 text-right text-ink-600">{s.correctCount}/{s.totalQuestions}</td>
                     <td className="px-3 py-2.5">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.passed ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${s.passed ? "bg-brand-100 text-brand-700" : "bg-red-100 text-red-700"}`}>
                         {s.passed ? "Passed" : "Failed"}
                       </span>
                     </td>
                     <td className="px-5 py-2.5">
                       <div className="flex justify-end gap-0.5">
                         <button onClick={() => { setEditing(s); window.scrollTo({ top: 0, behavior: "smooth" }); }} title="Edit"
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600"><Pencil size={14} /></button>
+                          className="p-1.5 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-brand-600"><Pencil size={14} /></button>
                         <button onClick={() => removeSheet(s)} title="Delete"
-                          className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={14} /></button>
+                          className="p-1.5 rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={14} /></button>
                       </div>
                     </td>
                   </tr>

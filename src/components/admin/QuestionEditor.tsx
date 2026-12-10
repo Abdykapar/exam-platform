@@ -79,13 +79,13 @@ export default function QuestionEditor({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-5 space-y-4">
+    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-brand-200 p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-bold text-slate-800">{initial ? `Edit question ${number}` : `New question ${number}`}</h3>
-        <div className="flex rounded-xl border border-slate-200 p-0.5 text-xs font-semibold">
+        <h3 className="font-bold text-ink-900">{initial ? `Edit question ${number}` : `New question ${number}`}</h3>
+        <div className="flex rounded-xl border border-ink-200 p-0.5 text-xs font-semibold">
           {(["single", "multiple"] as const).map(t => (
             <button key={t} type="button" onClick={() => changeType(t)}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${type === t ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-slate-800"}`}>
+              className={`px-3 py-1.5 rounded-lg transition-colors ${type === t ? "bg-brand-600 text-white" : "text-ink-600 hover:text-ink-900"}`}>
               {t === "single" ? "One answer" : "Multiple answers"}
             </button>
           ))}
@@ -100,8 +100,8 @@ export default function QuestionEditor({
       </Field>
 
       <div>
-        <span className="block text-sm font-semibold text-slate-700 mb-1.5">
-          Options <span className="font-normal text-slate-400">· click the circle to mark {type === "single" ? "the correct answer" : "every correct answer"}</span>
+        <span className="block text-sm font-semibold text-ink-900 mb-1.5">
+          Options <span className="font-normal text-ink-400">· click the circle to mark {type === "single" ? "the correct answer" : "every correct answer"}</span>
         </span>
         <div className="space-y-2">
           {options.map((opt, i) => {
@@ -111,13 +111,13 @@ export default function QuestionEditor({
                 <button type="button" onClick={() => toggleCorrect(i)} title="Mark as correct"
                   className={`w-9 h-9 shrink-0 flex items-center justify-center text-xs font-bold border-2 transition-colors ${
                     type === "single" ? "rounded-full" : "rounded-lg"
-                  } ${isCorrect ? "bg-emerald-500 border-emerald-500 text-white" : "border-slate-200 text-slate-400 hover:border-emerald-400"}`}>
+                  } ${isCorrect ? "bg-brand-500 border-brand-500 text-white" : "border-ink-200 text-ink-400 hover:border-brand-400"}`}>
                   {isCorrect ? <Check size={16} /> : OPTION_LETTERS[i]}
                 </button>
-                <input className={`${inputCls} ${isCorrect ? "border-emerald-300 bg-emerald-50/40" : ""}`} value={opt}
+                <input className={`${inputCls} ${isCorrect ? "border-brand-300 bg-brand-50/40" : ""}`} value={opt}
                   onChange={e => setOption(i, e.target.value)} placeholder={`Option ${OPTION_LETTERS[i]}`} maxLength={500} />
                 <button type="button" onClick={() => removeOption(i)} disabled={options.length <= 2} title="Remove option"
-                  className="p-2 text-slate-400 hover:text-red-500 disabled:opacity-30 disabled:hover:text-slate-400">
+                  className="p-2 text-ink-400 hover:text-red-500 disabled:opacity-30 disabled:hover:text-ink-400">
                   <X size={16} />
                 </button>
               </div>
@@ -126,7 +126,7 @@ export default function QuestionEditor({
         </div>
         {options.length < MAX_OPTIONS && (
           <button type="button" onClick={() => setOptions(o => [...o, ""])}
-            className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+            className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
             <Plus size={15} /> Add option
           </button>
         )}

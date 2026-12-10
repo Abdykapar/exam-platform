@@ -31,6 +31,7 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
   const questions = exam.questions;
   const totalPoints = questions.reduce((s, q) => s + q.points, 0);
   const timed = !!exam.perQuestionTiming;
+  const bankSize = exam.questionsPerAttempt ?? 0;
   const totalSeconds = questions.reduce((s, q) => s + (q.timeLimit ?? DEFAULT_TIME_LIMIT), 0);
 
   const run = async (call: () => ExamResponse) => {
@@ -86,9 +87,9 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
       <ErrorBanner message={error} />
 
       {questions.length === 0 && editing !== "new" && (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 text-center py-12 text-slate-500">
+        <div className="bg-white rounded-2xl border border-dashed border-ink-300 text-center py-12 text-ink-600">
           <p className="text-4xl mb-3">❓</p>
-          <p className="font-semibold text-slate-700">No questions yet</p>
+          <p className="font-semibold text-ink-900">No questions yet</p>
           <p className="text-sm mt-1">Add questions one by one, or import them from a Word file or JSON.</p>
         </div>
       )}
@@ -97,36 +98,36 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
         editing === q._id ? (
           <QuestionEditor key={q._id} initial={q} number={i + 1} timed={timed} onSave={save} onCancel={() => setEditing(null)} />
         ) : (
-          <div key={q._id} className={`bg-white rounded-2xl border border-slate-200 shadow-sm p-5 ${busy ? "opacity-60" : ""}`}>
+          <div key={q._id} className={`bg-white rounded-2xl border border-ink-200 p-5 ${busy ? "opacity-60" : ""}`}>
             <div className="flex items-start gap-3">
-              <span className="w-8 h-8 shrink-0 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-sm flex items-center justify-center">{i + 1}</span>
+              <span className="w-8 h-8 shrink-0 rounded-lg bg-brand-50 text-brand-700 font-bold text-sm flex items-center justify-center">{i + 1}</span>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-slate-800 whitespace-pre-line">{q.text}</p>
-                <div className="flex flex-wrap gap-2 mt-1.5 text-xs text-slate-400">
+                <p className="font-semibold text-ink-900 whitespace-pre-line">{q.text}</p>
+                <div className="flex flex-wrap gap-2 mt-1.5 text-xs text-ink-400">
                   <span>{q.type === "multiple" ? "Multiple answers" : "One answer"}</span>·
                   <span>{q.points} point{q.points > 1 ? "s" : ""}</span>
                   {timed && <>·<span>{q.timeLimit ?? DEFAULT_TIME_LIMIT}s</span></>}
                 </div>
                 <ul className="mt-3 grid sm:grid-cols-2 gap-1.5">
                   {q.options.map((opt, oi) => (
-                    <li key={oi} className={`flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg ${isCorrect(q, oi) ? "bg-emerald-50 text-emerald-800 font-medium" : "text-slate-600"}`}>
+                    <li key={oi} className={`flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg ${isCorrect(q, oi) ? "bg-brand-50 text-brand-800 font-medium" : "text-ink-600"}`}>
                       <span className="text-xs font-bold w-4">{OPTION_LETTERS[oi]}</span>
                       <span className="flex-1 min-w-0 truncate">{opt}</span>
-                      {isCorrect(q, oi) && <Check size={14} className="text-emerald-600 shrink-0" />}
+                      {isCorrect(q, oi) && <Check size={14} className="text-brand-600 shrink-0" />}
                     </li>
                   ))}
                 </ul>
-                {q.explanation && <p className="mt-2 text-xs text-slate-500">💡 {q.explanation}</p>}
+                {q.explanation && <p className="mt-2 text-xs text-ink-600">💡 {q.explanation}</p>}
               </div>
               <div className="flex flex-col sm:flex-row gap-0.5 shrink-0">
                 <button onClick={() => move(i, -1)} disabled={busy || i === 0} title="Move up"
-                  className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"><ArrowUp size={15} /></button>
+                  className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-30"><ArrowUp size={15} /></button>
                 <button onClick={() => move(i, 1)} disabled={busy || i === questions.length - 1} title="Move down"
-                  className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"><ArrowDown size={15} /></button>
+                  className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-30"><ArrowDown size={15} /></button>
                 <button onClick={() => setEditing(q._id)} disabled={busy || editing !== null} title="Edit"
-                  className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 disabled:opacity-30"><Pencil size={15} /></button>
+                  className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-brand-600 disabled:opacity-30"><Pencil size={15} /></button>
                 <button onClick={() => remove(q, i + 1)} disabled={busy} title="Delete"
-                  className="p-2 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={15} /></button>
+                  className="p-2 rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={15} /></button>
               </div>
             </div>
           </div>
@@ -138,9 +139,9 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
       )}
 
       {importing && (
-        <div className="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-5 space-y-3">
-          <h3 className="font-bold text-slate-800">Import questions from JSON</h3>
-          <p className="text-xs text-slate-500">
+        <div className="bg-white rounded-2xl border-2 border-brand-200 p-5 space-y-3">
+          <h3 className="font-bold text-ink-900">Import questions from JSON</h3>
+          <p className="text-xs text-ink-600">
             Paste an array. Each question needs <code>text</code> and 2–6 <code>options</code>, plus <code>correctIndex</code> (counting from 0),
             or <code>&quot;type&quot;: &quot;multiple&quot;</code> with <code>correctIndexes</code>.
           </p>
@@ -168,9 +169,15 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
         </div>
       )}
 
-      <div className="sticky bottom-0 bg-slate-50/95 backdrop-blur border-t border-slate-200 -mx-1 px-1 py-3 text-sm text-slate-500">
+      <div className="sticky bottom-0 bg-ink-50/95 backdrop-blur border-t border-ink-200 -mx-1 px-1 py-3 text-sm text-ink-600">
         {questions.length} question{questions.length === 1 ? "" : "s"} · {totalPoints} point{totalPoints === 1 ? "" : "s"} total
         {timed && <> · {formatDuration(totalSeconds)} total time</>}
+        {bankSize > 0 && (
+          <span className={bankSize > questions.length ? "text-amber-600" : ""}>
+            {" "}· each student gets {bankSize} random question{bankSize === 1 ? "" : "s"}
+            {bankSize > questions.length && <> (add {bankSize - questions.length} more to publish)</>}
+          </span>
+        )}
       </div>
     </div>
   );

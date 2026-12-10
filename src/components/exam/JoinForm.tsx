@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useTranslations } from "next-intl";
 
-const inputCls =
-  "w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all";
+const inputCls = "input min-h-12 text-[15px]";
 
 /** sessionStorage key the take page reads the password from (logged-in students). */
 export const examPasswordKey = (examId: string) => `exam-password:${examId}`;
@@ -17,6 +17,7 @@ export const examPasswordKey = (examId: string) => `exam-password:${examId}`;
  * logged-in students only give the password.
  */
 export default function JoinForm({ examId }: { examId: string }) {
+  const t = useTranslations("join");
   const router = useRouter();
   const { user, loading, setSession } = useAuth();
   const [firstName, setFirstName] = useState("");
@@ -44,35 +45,35 @@ export default function JoinForm({ examId }: { examId: string }) {
       }
       router.push(`/exams/${examId}/take`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not join the exam");
+      setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("failed"));
       setBusy(false);
     }
   };
 
-  if (loading) return <div className="h-40 bg-slate-100 rounded-xl animate-pulse mb-3" />;
+  if (loading) return <div className="h-40 bg-ink-100 rounded-xl animate-pulse mb-3" />;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 mb-3">
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-        <Lock size={14} className="text-indigo-600" /> This exam needs a password
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <p className="flex items-center gap-1.5 text-sm font-bold text-ink-900">
+        <Lock size={14} className="text-brand-600" /> {t("needsPassword")}
       </p>
       {error && <div className="px-3 py-2 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">{error}</div>}
       {asGuest && (
         <div className="grid grid-cols-2 gap-2">
           <input className={inputCls} value={firstName} onChange={e => setFirstName(e.target.value)}
-            placeholder="First name" required maxLength={50} autoComplete="given-name" aria-label="First name" />
+            placeholder={t("firstName")} required maxLength={50} autoComplete="given-name" aria-label={t("firstName")} />
           <input className={inputCls} value={lastName} onChange={e => setLastName(e.target.value)}
-            placeholder="Last name" required maxLength={50} autoComplete="family-name" aria-label="Last name" />
+            placeholder={t("lastName")} required maxLength={50} autoComplete="family-name" aria-label={t("lastName")} />
         </div>
       )}
       <input type="password" className={inputCls} value={password} onChange={e => setPassword(e.target.value)}
-        placeholder="Exam password" required maxLength={64} autoComplete="off" aria-label="Exam password" />
+        placeholder={t("password")} required maxLength={64} autoComplete="off" aria-label={t("password")} />
       <button type="submit" disabled={busy}
-        className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-indigo-500/30">
-        {busy && <Loader2 size={16} className="animate-spin" />} Join Exam
+        className="btn-primary w-full min-h-[54px] text-base">
+        {busy && <Loader2 size={16} className="animate-spin" />} {t("join")}
       </button>
       {!asGuest && user && (
-        <p className="text-xs text-slate-400 text-center">Joining as {user.firstName} {user.lastName}</p>
+        <p className="text-xs font-semibold text-ink-600 text-center">{t("joiningAs", { name: `${user.firstName} ${user.lastName}` })}</p>
       )}
     </form>
   );

@@ -23,11 +23,11 @@ function StudentsStep({ file, info, loading, onFile }: {
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <section className="bg-white rounded-2xl border border-ink-200 p-6 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-bold text-slate-800">1. Students</h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <h2 className="font-bold text-ink-900">1. Students</h2>
+          <p className="text-sm text-ink-600 mt-1">
             An Excel file (.xlsx) with columns <b>Last name</b>, <b>First name</b>, <b>Class</b> (or Фамилия, Имя, Класс).
             A single <b>ФИО</b> column works too, and so does one sheet per class named like &quot;7А&quot;.
           </p>
@@ -42,13 +42,13 @@ function StudentsStep({ file, info, loading, onFile }: {
 
       {file && info && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <FileSpreadsheet size={16} className="text-emerald-600" />
+          <div className="flex items-center gap-2 text-sm text-ink-600">
+            <FileSpreadsheet size={16} className="text-brand-600" />
             <span className="font-medium">{file.name}</span> · <b>{info.total}</b> students in <b>{info.classes.length}</b> classes
           </div>
           <div className="flex flex-wrap gap-1.5">
             {info.classes.map(c => (
-              <span key={c.name} className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+              <span key={c.name} className="text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700">
                 {c.name} · {c.count}
               </span>
             ))}
@@ -77,10 +77,10 @@ function RoomsStep({ rooms, setRooms, students }: {
   const seats = rooms.reduce((s, r) => s + (Number(r.capacity) || 0), 0);
   const update = (i: number, patch: Partial<RoomRow>) => setRooms(rooms.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <section className="bg-white rounded-2xl border border-ink-200 p-6 space-y-4">
       <div>
-        <h2 className="font-bold text-slate-800">2. Rooms</h2>
-        <p className="text-sm text-slate-500 mt-1">Each room gets a mix of all classes, in proportion to its size. Rooms are remembered in this browser.</p>
+        <h2 className="font-bold text-ink-900">2. Rooms</h2>
+        <p className="text-sm text-ink-600 mt-1">Each room gets a mix of all classes, in proportion to its size. Rooms are remembered in this browser.</p>
       </div>
       <div className="space-y-2">
         {rooms.map((r, i) => (
@@ -91,7 +91,7 @@ function RoomsStep({ rooms, setRooms, students }: {
               onChange={e => update(i, { capacity: e.target.value })} />
             <button type="button" title="Remove room" disabled={rooms.length === 1}
               onClick={() => setRooms(rooms.filter((_, k) => k !== i))}
-              className="p-2.5 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 rounded-xl transition-colors">
+              className="p-2.5 text-ink-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-40 rounded-xl transition-colors">
               <Trash2 size={16} />
             </button>
           </div>
@@ -102,7 +102,7 @@ function RoomsStep({ rooms, setRooms, students }: {
           onClick={() => setRooms([...rooms, { name: "", capacity: rooms.at(-1)?.capacity ?? "30" }])}>
           <Plus size={16} /> Add room
         </button>
-        <span className={`text-sm font-medium ${students !== null && seats < students ? "text-red-600" : "text-slate-500"}`}>
+        <span className={`text-sm font-medium ${students !== null && seats < students ? "text-red-600" : "text-ink-600"}`}>
           {seats} seats{students !== null && ` for ${students} students`}
         </span>
       </div>
@@ -112,15 +112,15 @@ function RoomsStep({ rooms, setRooms, students }: {
 
 function RoomSheet({ room, title, first }: { room: RoomList; title: string; first: boolean }) {
   return (
-    <section className={`bg-white rounded-2xl border border-slate-200 shadow-sm p-6 print:shadow-none print:border-0 print:rounded-none print:p-0 ${first ? "" : "print:break-before-page"}`}>
-      {title && <div className="text-sm text-slate-500 mb-1">{title}</div>}
+    <section className={`bg-white rounded-2xl border border-ink-200 p-6 print:shadow-none print:border-0 print:rounded-none print:p-0 ${first ? "" : "print:break-before-page"}`}>
+      {title && <div className="text-sm text-ink-600 mb-1">{title}</div>}
       <div className="flex items-baseline justify-between mb-4">
-        <h3 className="text-xl font-extrabold text-slate-900">Room {room.name}</h3>
-        <span className="text-sm text-slate-500">{room.students.length} students</span>
+        <h3 className="text-xl font-extrabold text-ink-900">Room {room.name}</h3>
+        <span className="text-sm text-ink-600">{room.students.length} students</span>
       </div>
       <table className="w-full text-sm border-collapse">
         <thead>
-          <tr className="text-left text-slate-600 border-b-2 border-slate-300">
+          <tr className="text-left text-ink-600 border-b-2 border-ink-300">
             <th className="py-1.5 pr-3 w-12">№</th>
             <th className="py-1.5 pr-3">Last name</th>
             <th className="py-1.5 pr-3">First name</th>
@@ -129,11 +129,11 @@ function RoomSheet({ room, title, first }: { room: RoomList; title: string; firs
         </thead>
         <tbody>
           {room.students.map((s, i) => (
-            <tr key={i} className="border-b border-slate-200 break-inside-avoid">
-              <td className="py-1.5 pr-3 text-slate-400">{i + 1}</td>
-              <td className="py-1.5 pr-3 font-medium text-slate-900">{s.lastName}</td>
-              <td className="py-1.5 pr-3 text-slate-700">{s.firstName}</td>
-              <td className="py-1.5 font-semibold text-slate-700">{s.className}</td>
+            <tr key={i} className="border-b border-ink-200 break-inside-avoid">
+              <td className="py-1.5 pr-3 text-ink-400">{i + 1}</td>
+              <td className="py-1.5 pr-3 font-medium text-ink-900">{s.lastName}</td>
+              <td className="py-1.5 pr-3 text-ink-900">{s.firstName}</td>
+              <td className="py-1.5 font-semibold text-ink-900">{s.className}</td>
             </tr>
           ))}
         </tbody>
@@ -196,8 +196,8 @@ export default function SeatingPage() {
     <div className="space-y-6">
       <div className="print:hidden space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Exam rooms</h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900">Exam rooms</h1>
+          <p className="text-ink-600 text-sm mt-1">
             Split the whole school into exam rooms and print a student list for each room.
             Classes and grades are mixed, so students next to each other on a list are, where possible, from different grades.
           </p>
@@ -206,8 +206,8 @@ export default function SeatingPage() {
         <StudentsStep file={file} info={info} loading={reading} onFile={handleFile} />
         <RoomsStep rooms={rooms} setRooms={changeRooms} students={info?.total ?? null} />
 
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <h2 className="font-bold text-slate-800">3. Lists</h2>
+        <section className="bg-white rounded-2xl border border-ink-200 p-6 space-y-4">
+          <h2 className="font-bold text-ink-900">3. Lists</h2>
           <Field label="Heading on each page (optional)" hint="e.g. the exam name and date">
             <input className={inputCls} value={title} maxLength={120} onChange={e => setTitle(e.target.value)}
               placeholder="Final exam · 15 December 2026" />
@@ -227,7 +227,7 @@ export default function SeatingPage() {
           {lists && (
             <div className="flex flex-wrap gap-1.5">
               {lists.map(r => (
-                <span key={r.name} className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                <span key={r.name} className="text-xs font-semibold px-2.5 py-1 rounded-full bg-ink-100 text-ink-900">
                   {r.name}: {r.students.length}/{r.capacity}
                 </span>
               ))}

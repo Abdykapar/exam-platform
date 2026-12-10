@@ -37,10 +37,10 @@ export default function EditExamPage({
     return error ? (
       <div className="space-y-4">
         <ErrorBanner message={error} />
-        <Link href="/admin/exams" className="text-indigo-600 font-semibold hover:underline">Back to exams</Link>
+        <Link href="/admin/exams" className="text-brand-600 font-semibold hover:underline">Back to exams</Link>
       </div>
     ) : (
-      <div className="h-64 bg-white rounded-2xl border border-slate-200 animate-pulse" />
+      <div className="h-64 bg-white rounded-2xl border border-ink-200 animate-pulse" />
     );
   }
 
@@ -92,29 +92,29 @@ export default function EditExamPage({
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <Link href="/admin/exams" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-indigo-600 mb-2">
+        <Link href="/admin/exams" className="inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand-600 mb-2">
           <ChevronLeft size={15} /> All exams
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="text-4xl">{exam.emoji}</span>
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold text-slate-900 truncate">{exam.title}</h1>
+              <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900 truncate">{exam.title}</h1>
               <div className="flex items-center gap-2 mt-1">
                 <StatusBadge published={exam.isPublished} />
                 {exam.isPublished && (
-                  <Link href={`/exams/${exam._id}`} target="_blank" className="inline-flex items-center gap-1 text-xs text-indigo-600 font-semibold hover:underline">
+                  <Link href={`/exams/${exam._id}`} target="_blank" className="inline-flex items-center gap-1 text-xs text-brand-600 font-semibold hover:underline">
                     View as student <ExternalLink size={12} />
                   </Link>
                 )}
                 {exam.isPublished && (
-                  <button onClick={copyLink} className="inline-flex items-center gap-1 text-xs text-indigo-600 font-semibold hover:underline">
+                  <button onClick={copyLink} className="inline-flex items-center gap-1 text-xs text-brand-600 font-semibold hover:underline">
                     {copied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy link</>}
                   </button>
                 )}
                 {exam.accessPassword && (
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500" title="Students need this password to join">
-                    <Lock size={12} /> Password: <code className="font-semibold text-slate-700">{exam.accessPassword}</code>
+                  <span className="inline-flex items-center gap-1 text-xs text-ink-600" title="Students need this password to join">
+                    <Lock size={12} /> Password: <code className="font-semibold text-ink-900">{exam.accessPassword}</code>
                   </span>
                 )}
               </div>
@@ -126,14 +126,14 @@ export default function EditExamPage({
               {publishing ? <Loader2 size={16} className="animate-spin" /> : exam.isPublished ? <EyeOff size={16} /> : <Eye size={16} />}
               {exam.isPublished ? "Unpublish" : "Publish"}
             </button>
-            {!exam.isPublished && noQuestions && <span className="text-xs text-slate-400">Add a question to publish</span>}
+            {!exam.isPublished && noQuestions && <span className="text-xs text-ink-400">Add a question to publish</span>}
           </div>
         </div>
       </div>
 
       <ErrorBanner message={error} />
 
-      <div className="flex gap-1 border-b border-slate-200">
+      <div className="flex gap-1 border-b border-ink-200">
         {([
           ["details", "Details"],
           ["questions", `Questions (${exam.questions.length})`],
@@ -141,7 +141,7 @@ export default function EditExamPage({
           ["attempts", "Attempts"],
         ] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${tab === key ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+            className={`px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${tab === key ? "border-brand-600 text-brand-700" : "border-transparent text-ink-600 hover:text-ink-900"}`}>
             {label}
           </button>
         ))}

@@ -76,52 +76,52 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Categories</h1>
-        <p className="text-sm text-slate-500 mt-1">Students browse exams by category.</p>
+        <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900">Categories</h1>
+        <p className="text-sm text-ink-600 mt-1">Students browse exams by category.</p>
       </div>
 
       <ErrorBanner message={error} />
 
-      <form onSubmit={create} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row gap-2">
+      <form onSubmit={create} className="bg-white rounded-2xl border border-ink-200 p-4 flex flex-col sm:flex-row gap-2">
         <CategoryFields value={draft} onChange={setDraft} />
         <button type="submit" disabled={busy || draft.name.trim().length < 2} className={btnPrimary}>
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Add
         </button>
       </form>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
-        {categories === null && <div className="h-40 animate-pulse bg-slate-50 rounded-2xl" />}
-        {categories?.length === 0 && <p className="text-center text-sm text-slate-500 py-12">No categories yet. Add your first one above.</p>}
+      <div className="bg-white rounded-2xl border border-ink-200 divide-y divide-ink-100">
+        {categories === null && <div className="h-40 animate-pulse bg-ink-50 rounded-2xl" />}
+        {categories?.length === 0 && <p className="text-center text-sm text-ink-600 py-12">No categories yet. Add your first one above.</p>}
         {categories?.map(c =>
           editing?.id === c._id ? (
-            <form key={c._id} onSubmit={saveEdit} className="p-4 flex flex-col sm:flex-row gap-2 bg-indigo-50/40">
+            <form key={c._id} onSubmit={saveEdit} className="p-4 flex flex-col sm:flex-row gap-2 bg-brand-50/40">
               <CategoryFields value={editing.value} onChange={value => setEditing({ id: c._id, value })} />
               <div className="flex gap-1">
-                <button type="submit" disabled={busy} title="Save" className="p-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700"><Check size={16} /></button>
-                <button type="button" onClick={() => setEditing(null)} title="Cancel" className="p-2.5 rounded-xl text-slate-500 hover:bg-slate-100"><X size={16} /></button>
+                <button type="submit" disabled={busy} title="Save" className="p-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700"><Check size={16} /></button>
+                <button type="button" onClick={() => setEditing(null)} title="Cancel" className="p-2.5 rounded-xl text-ink-600 hover:bg-ink-100"><X size={16} /></button>
               </div>
             </form>
           ) : (
             <div key={c._id} className="flex items-center gap-4 px-5 py-3.5">
               <span className="text-2xl w-8 text-center">{c.emoji}</span>
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-slate-800">{c.name}</div>
-                {c.description && <div className="text-xs text-slate-500 truncate">{c.description}</div>}
+                <div className="font-semibold text-ink-900">{c.name}</div>
+                {c.description && <div className="text-xs text-ink-600 truncate">{c.description}</div>}
               </div>
-              <span className="text-xs text-slate-400 whitespace-nowrap">{c.examCount ?? 0} published</span>
+              <span className="text-xs text-ink-400 whitespace-nowrap">{c.examCount ?? 0} published</span>
               <div className="flex gap-1">
                 <button onClick={() => setEditing({ id: c._id, value: { name: c.name, emoji: c.emoji, description: c.description } })}
-                  disabled={busy} title="Edit" className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600"><Pencil size={15} /></button>
+                  disabled={busy} title="Edit" className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-brand-600"><Pencil size={15} /></button>
                 {user?.role === "admin" && (
                   <button onClick={() => remove(c)} disabled={busy} title="Delete"
-                    className="p-2 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+                    className="p-2 rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
                 )}
               </div>
             </div>
           ),
         )}
       </div>
-      {user?.role !== "admin" && <p className="text-xs text-slate-400">Only admins can delete categories.</p>}
+      {user?.role !== "admin" && <p className="text-xs text-ink-400">Only admins can delete categories.</p>}
     </div>
   );
 }

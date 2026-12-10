@@ -27,6 +27,8 @@ interface FormState {
   tags: string;
   shuffleQuestions: boolean;
   shuffleOptions: boolean;
+  useQuestionBank: boolean;
+  questionsPerAttempt: string;
   maxAttempts: string;
   perQuestionTiming: boolean;
   accessPassword: string;
@@ -52,6 +54,7 @@ export function toExamInput(exam: InstructorExam): ExamInput {
     tags: exam.tags,
     shuffleQuestions: exam.shuffleQuestions,
     shuffleOptions: exam.shuffleOptions,
+    questionsPerAttempt: exam.questionsPerAttempt ?? 0,
     maxAttempts: exam.maxAttempts,
     perQuestionTiming: exam.perQuestionTiming ?? false,
     accessPassword: exam.accessPassword ?? "",
@@ -74,6 +77,8 @@ const toState = (e?: ExamInput): FormState => ({
   tags: (e?.tags ?? []).join(", "),
   shuffleQuestions: e?.shuffleQuestions ?? false,
   shuffleOptions: e?.shuffleOptions ?? false,
+  useQuestionBank: (e?.questionsPerAttempt ?? 0) > 0,
+  questionsPerAttempt: String(e?.questionsPerAttempt || 20),
   maxAttempts: String(e?.maxAttempts ?? 0),
   perQuestionTiming: e?.perQuestionTiming ?? false,
   accessPassword: e?.accessPassword ?? "",
@@ -134,6 +139,7 @@ export default function ExamForm({
         tags: form.tags.split(",").map(t => t.trim()).filter(Boolean),
         shuffleQuestions: form.shuffleQuestions,
         shuffleOptions: form.shuffleOptions,
+        questionsPerAttempt: form.useQuestionBank ? Number(form.questionsPerAttempt) : 0,
         maxAttempts: Number(form.maxAttempts),
         perQuestionTiming: form.perQuestionTiming,
         accessPassword: form.accessPassword.trim(),
@@ -156,7 +162,7 @@ export default function ExamForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-ink-200 p-6 space-y-5">
       <ErrorBanner message={error} />
 
       <div className="grid sm:grid-cols-[1fr_90px] gap-4">
@@ -195,7 +201,7 @@ export default function ExamForm({
 
       <div className="grid sm:grid-cols-3 gap-4">
         <Field label="Duration (minutes)" hint={form.perQuestionTiming ? "Sum of the question times" : undefined}>
-          <input type="number" className={`${inputCls} disabled:bg-slate-50 disabled:text-slate-400`} value={form.duration}
+          <input type="number" className={`${inputCls} disabled:bg-ink-50 disabled:text-ink-400`} value={form.duration}
             onChange={e => set("duration", e.target.value)} required min={1} max={600} disabled={form.perQuestionTiming} />
         </Field>
         <Field label="Passing score (%)">
@@ -206,12 +212,12 @@ export default function ExamForm({
         </Field>
       </div>
 
-      <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+      <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
         <input type="checkbox" checked={form.maxAttempts === "1"} onChange={e => set("maxAttempts", e.target.checked ? "1" : "0")}
-          className="w-4 h-4 mt-0.5 rounded accent-indigo-600" />
+          className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
         <span>
           Only one attempt per student
-          <span className="block text-xs text-slate-400">
+          <span className="block text-xs text-ink-400">
             Students can&apos;t retake the exam. Guests who join again with the same name count as the same student.
           </span>
         </span>
@@ -226,27 +232,48 @@ export default function ExamForm({
           ["shuffleQuestions", "Shuffle question order"],
           ["shuffleOptions", "Shuffle answer options"],
         ] as const).map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+          <label key={key} className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer">
             <input type="checkbox" checked={form[key]} onChange={e => set(key, e.target.checked)}
-              className="w-4 h-4 rounded accent-indigo-600" />
+              className="w-4 h-4 rounded accent-brand-600" />
             {label}
           </label>
         ))}
       </div>
 
-      <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+      <div className="space-y-2">
+        <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
+          <input type="checkbox" checked={form.useQuestionBank} onChange={e => set("useQuestionBank", e.target.checked)}
+            className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
+          <span>
+            Random questions from a question bank
+            <span className="block text-xs text-ink-400">
+              Each student gets a different random set of questions from this exam. For example, write 50 questions and give each student 20.
+            </span>
+          </span>
+        </label>
+        {form.useQuestionBank && (
+          <div className="pl-6 max-w-56">
+            <Field label="Questions per student">
+              <input type="number" className={inputCls} value={form.questionsPerAttempt}
+                onChange={e => set("questionsPerAttempt", e.target.value)} required min={1} max={1000} />
+            </Field>
+          </div>
+        )}
+      </div>
+
+      <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
         <input type="checkbox" checked={form.perQuestionTiming} onChange={e => set("perQuestionTiming", e.target.checked)}
-          className="w-4 h-4 mt-0.5 rounded accent-indigo-600" />
+          className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
         <span>
           Time limit per question
-          <span className="block text-xs text-slate-400">
+          <span className="block text-xs text-ink-400">
             Students see one question at a time with its own countdown, and can&apos;t go back. Set each question&apos;s time on the Questions tab.
           </span>
         </span>
       </label>
 
-      <fieldset className="border border-slate-200 rounded-xl p-4 space-y-3">
-        <legend className="px-1 text-sm font-semibold text-slate-700">Schedule</legend>
+      <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
+        <legend className="px-1 text-sm font-semibold text-ink-900">Schedule</legend>
         <div className="grid sm:grid-cols-2 gap-4">
           {([
             ["startsAt", "Opens", "Students can't start before this. Empty = open right away."],
@@ -256,7 +283,7 @@ export default function ExamForm({
               <div className="flex gap-2">
                 <input type="datetime-local" className={inputCls} value={form[key]} onChange={e => set(key, e.target.value)} />
                 {form[key] && (
-                  <button type="button" onClick={() => set(key, "")} className="text-xs font-semibold text-slate-500 hover:text-red-600 px-2">
+                  <button type="button" onClick={() => set(key, "")} className="text-xs font-semibold text-ink-600 hover:text-red-600 px-2">
                     Clear
                   </button>
                 )}
@@ -266,14 +293,14 @@ export default function ExamForm({
         </div>
       </fieldset>
 
-      <fieldset className="border border-slate-200 rounded-xl p-4 space-y-4">
-        <legend className="px-1 text-sm font-semibold text-slate-700">What students see after the exam</legend>
-        <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+      <fieldset className="border border-ink-200 rounded-xl p-4 space-y-4">
+        <legend className="px-1 text-sm font-semibold text-ink-900">What students see after the exam</legend>
+        <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
           <input type="checkbox" checked={form.showScore} onChange={e => set("showScore", e.target.checked)}
-            className="w-4 h-4 mt-0.5 rounded accent-indigo-600" />
+            className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
           <span>
             Show their score
-            <span className="block text-xs text-slate-400">Score, number correct and pass/fail. You always see the results.</span>
+            <span className="block text-xs text-ink-400">Score, number correct and pass/fail. You always see the results.</span>
           </span>
         </label>
         <Field label="Show the correct answers"
@@ -286,8 +313,8 @@ export default function ExamForm({
         </Field>
       </fieldset>
 
-      <fieldset className="border border-slate-200 rounded-xl p-4 space-y-3">
-        <legend className="px-1 text-sm font-semibold text-slate-700">Access</legend>
+      <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
+        <legend className="px-1 text-sm font-semibold text-ink-900">Access</legend>
         <Field label="Exam password (optional)"
           hint="With a password, the exam is hidden from the catalog. Share the link; students enter their name and this password, no account needed.">
           <input className={inputCls} value={form.accessPassword} onChange={e => set("accessPassword", e.target.value)}
@@ -295,14 +322,14 @@ export default function ExamForm({
         </Field>
       </fieldset>
 
-      <fieldset className="border border-slate-200 rounded-xl p-4 space-y-4">
-        <legend className="px-1 text-sm font-semibold text-slate-700">Proctoring</legend>
-        <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+      <fieldset className="border border-ink-200 rounded-xl p-4 space-y-4">
+        <legend className="px-1 text-sm font-semibold text-ink-900">Proctoring</legend>
+        <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
           <input type="checkbox" checked={form.proctoringEnabled} onChange={e => set("proctoringEnabled", e.target.checked)}
-            className="w-4 h-4 mt-0.5 rounded accent-indigo-600" />
+            className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
           <span>
             Exam mode (anti-cheating)
-            <span className="block text-xs text-slate-400">
+            <span className="block text-xs text-ink-400">
               Detects tab switching, leaving the window, extra monitors and copy/paste. Logs every event, and submits automatically after too many violations.
             </span>
           </span>
@@ -312,9 +339,9 @@ export default function ExamForm({
             <Field label="Violations before auto-submit">
               <input type="number" className={inputCls} value={form.maxViolations} onChange={e => set("maxViolations", e.target.value)} required min={1} max={20} />
             </Field>
-            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer sm:mt-8">
+            <label className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer sm:mt-8">
               <input type="checkbox" checked={form.requireFullscreen} onChange={e => set("requireFullscreen", e.target.checked)}
-                className="w-4 h-4 rounded accent-indigo-600" />
+                className="w-4 h-4 rounded accent-brand-600" />
               Require fullscreen
             </label>
           </div>
@@ -325,7 +352,7 @@ export default function ExamForm({
         <button type="submit" disabled={saving} className={btnPrimary}>
           {saving && <Loader2 size={16} className="animate-spin" />} {submitLabel}
         </button>
-        {saved && <span className="flex items-center gap-1 text-sm text-emerald-600"><Check size={15} /> Saved</span>}
+        {saved && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> Saved</span>}
       </div>
     </form>
   );

@@ -2,13 +2,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
-import { BookOpen, Mail, Lock, Eye, ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api";
+import AuthShell, { authField, authInput } from "@/components/site/AuthShell";
+import { useFriendlyError } from "@/components/site/States";
+
+// Off unless explicitly enabled (never set it in production)
+const DEMO_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO === "true";
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = use(searchParams);
   // Only allow relative paths, so ?next= cannot redirect to another site
   const redirectTo = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const t = useTranslations("auth");
+  const friendly = useFriendlyError();
   const { login } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -25,80 +34,52 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
       await login(email, password);
       router.push(redirectTo);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof ApiError ? friendly(err) : t("loginFailed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2.5 justify-center mb-4">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/40">
-              <BookOpen size={20} className="text-white" />
-            </div>
-            <span className="text-white font-bold text-xl">ExamPro</span>
-          </Link>
-          <h1 className="text-2xl font-extrabold text-white">Welcome back</h1>
-          <p className="text-slate-400 mt-1 text-sm">Sign in to your account to continue</p>
-        </div>
+    <AuthShell mode="login" next={next}>
+      <h2 className="text-[28px] font-extrabold tracking-tight">{t("welcome")}</h2>
 
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
-          {error && (
-            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 font-medium">
-              {error}
-            </div>
-          )}
+      {error && <div role="alert" className="px-4 py-3 bg-[#FDECE4] rounded-xl text-sm text-[#9A3412] font-semibold">{error}</div>}
 
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Email Address</label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required
-                  className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all" />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between mb-2">
-                <label className="text-sm font-semibold text-slate-700">Password</label>
-                <Link href="#" className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold">Forgot password?</Link>
-              </div>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input type={showPw ? "text" : "password"} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required
-                  className="w-full pl-10 pr-10 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all" />
-                <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                  <Eye size={16} />
-                </button>
-              </div>
-            </div>
-
-            <button type="submit" disabled={loading}
-              className="flex items-center justify-center gap-2 w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-indigo-500/30">
-              {loading ? "Signing in..." : <><span>Sign In</span><ArrowRight size={16} /></>}
+      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
+        <label className={authField}>{t("email")}
+          <input type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={email} onChange={e => setEmail(e.target.value)} required className={authInput} />
+        </label>
+        <div className={authField}>
+          <span className="flex justify-between gap-3">
+            <label htmlFor="login-password">{t("password")}</label>
+            <Link href="/forgot-password" className="font-bold text-brand-600 hover:text-brand-700">{t("forgot")}</Link>
+          </span>
+          <span className="relative">
+            <input id="login-password" type={showPw ? "text" : "password"} autoComplete="current-password" value={password}
+              onChange={e => setPassword(e.target.value)} required className={`${authInput} pr-12`} />
+            <button type="button" onClick={() => setShowPw(!showPw)} aria-label={showPw ? t("hide") : t("show")}
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center text-ink-600 hover:text-ink-900 cursor-pointer">
+              {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
-          </form>
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
-            <div className="relative text-center"><span className="bg-white px-3 text-xs text-slate-400 font-medium">or try demo</span></div>
-          </div>
-
-          <button onClick={() => { setEmail("student@exampro.com"); setPassword("password123"); }}
-            className="w-full border border-slate-200 text-slate-700 font-semibold text-sm py-2.5 rounded-xl hover:bg-slate-50 transition-colors">
-            🎓 Use Demo Student Account
-          </button>
-
-          <p className="text-center text-sm text-slate-500 mt-6">
-            Don&apos;t have an account?{" "}
-            <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="text-indigo-600 font-semibold hover:text-indigo-700">Sign up free</Link>
-          </p>
+          </span>
         </div>
-      </div>
-    </div>
+        <button type="submit" disabled={loading} className="btn-primary min-h-[52px] text-[15px]">
+          {loading ? t("loggingIn") : t("login")}
+        </button>
+      </form>
+
+      {DEMO_ENABLED && (
+        <>
+          <div className="flex items-center gap-3 text-[13px] font-bold text-ink-600">
+            <span className="flex-1 h-px bg-ink-200" />{t("orDemo")}<span className="flex-1 h-px bg-ink-200" />
+          </div>
+          <button type="button" onClick={() => { setEmail("student@exampro.com"); setPassword("password123"); }}
+            className="btn-secondary min-h-[52px] text-[15px]">
+            {t("demo")}
+          </button>
+        </>
+      )}
+    </AuthShell>
   );
 }

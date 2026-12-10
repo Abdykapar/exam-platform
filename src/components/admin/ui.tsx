@@ -1,21 +1,19 @@
 import type { ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
+import { ApiError } from "@/lib/api";
 
-export const inputCls =
-  "w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all";
+export const inputCls = "input";
 
-export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors";
+export const btnPrimary = "btn-primary";
 
-export const btnSecondary =
-  "inline-flex items-center justify-center gap-2 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-60 font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors";
+export const btnSecondary = "btn-secondary";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-sm font-semibold text-slate-700 mb-1.5">{label}</span>
+      <span className="block text-[13px] font-bold text-ink-600 mb-1.5">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-400 mt-1">{hint}</span>}
+      {hint && <span className="block text-xs text-ink-400 mt-1">{hint}</span>}
     </label>
   );
 }
@@ -31,10 +29,17 @@ export function ErrorBanner({ message }: { message: string }) {
 
 export function StatusBadge({ published }: { published: boolean }) {
   return (
-    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${published ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${published ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-600"}`}>
       {published ? "Published" : "Draft"}
     </span>
   );
 }
 
-export const errMsg = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+/** API 4xx messages are meant for users; network and server failures get a friendly line (details are in the console). */
+export const errMsg = (err: unknown, fallback: string) => {
+  if (err instanceof ApiError) {
+    if (err.status === 0) return "We couldn't reach Bilim right now. Please check your connection and try again.";
+    if (err.status >= 500) return `${fallback}. Please try again.`;
+  }
+  return err instanceof Error ? err.message : fallback;
+};

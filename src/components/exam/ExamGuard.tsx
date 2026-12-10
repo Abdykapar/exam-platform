@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Loader2, Maximize, Monitor, ShieldAlert, ShieldCheck, X } from "lucide-react";
-import { VIOLATION_LABELS, type ProctoringSettings } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { ApiError, type ProctoringSettings } from "@/lib/api";
 import { enterFullscreen, hasExtendedScreen, useExamProctor, useIsChromium } from "./useExamProctor";
 
 export interface ExamGuardProps {
@@ -38,6 +39,7 @@ function StartScreen({
   onStart,
   onStarted,
 }: Pick<ExamGuardProps, "settings" | "examTitle" | "onStart"> & { onStarted: () => void }) {
+  const t = useTranslations("guard");
   const chromium = useIsChromium();
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
@@ -46,13 +48,13 @@ function StartScreen({
   const start = async () => {
     setError("");
     if (hasExtendedScreen()) {
-      setError("A second monitor is connected. Disconnect all extra displays, then try again.");
+      setError(t("secondMonitor"));
       return;
     }
     setStarting(true);
     if (settings.requireFullscreen && !(await enterFullscreen())) {
       setStarting(false);
-      setError("Your browser blocked fullscreen. Allow fullscreen for this site and try again.");
+      setError(t("fullscreenBlocked"));
       return;
     }
     try {
@@ -60,37 +62,37 @@ function StartScreen({
       onStarted();
     } catch (err) {
       setStarting(false);
-      setError(err instanceof Error ? err.message : "Could not start the exam");
+      setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("startFailed"));
       if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
     }
   };
 
   const rules = [
-    settings.requireFullscreen && "The exam runs in fullscreen. Leaving fullscreen locks the exam until you return.",
-    "Don't switch tabs, minimize the browser or open other apps.",
-    "Use one monitor only. Disconnect any extra displays before you start.",
-    "Copying, pasting, right-clicking, printing and developer tools are blocked and logged.",
-    `After ${settings.maxViolations} violation${settings.maxViolations > 1 ? "s" : ""} your exam is submitted automatically with the answers saved so far.`,
-    "Your answers are saved automatically as you go.",
+    settings.requireFullscreen && t("ruleFullscreen"),
+    t("ruleTabs"),
+    t("ruleMonitor"),
+    t("ruleBlocked"),
+    t("ruleLimit", { count: settings.maxViolations }),
+    t("ruleSaved"),
   ].filter((r): r is string => !!r);
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-8">
+    <div className="min-h-screen bg-ink-50 flex items-center justify-center p-4">
+      <div className="card rounded-[20px] max-w-lg w-full p-6 sm:p-8">
         <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center">
             <ShieldCheck size={22} />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Proctored exam</p>
-            <h1 className="text-xl font-extrabold text-slate-900 truncate">{examTitle}</h1>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-600">{t("kicker")}</p>
+            <h1 className="text-xl font-extrabold text-ink-900 truncate">{examTitle}</h1>
           </div>
         </div>
 
         <ul className="mt-6 space-y-2.5">
           {rules.map(rule => (
-            <li key={rule} className="flex gap-2.5 text-sm text-slate-600">
-              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+            <li key={rule} className="flex gap-2.5 text-sm text-ink-600">
+              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0" />
               {rule}
             </li>
           ))}
@@ -99,7 +101,7 @@ function StartScreen({
         {!chromium && (
           <div className="mt-6 flex gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800">
             <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-            <span>For the most reliable exam experience, use Google Chrome or Microsoft Edge. Some checks, like detecting a second monitor, only work there.</span>
+            <span>{t("browser")}</span>
           </div>
         )}
 
@@ -110,9 +112,9 @@ function StartScreen({
         )}
 
         <button onClick={start} disabled={starting}
-          className="mt-8 w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-colors">
+          className="btn-primary mt-8 w-full min-h-[52px] text-[15px]">
           {starting ? <Loader2 size={18} className="animate-spin" /> : <Maximize size={18} />}
-          Start exam
+          {t("start")}
         </button>
       </div>
     </div>
@@ -128,6 +130,7 @@ function ActiveExam({
   active = true,
   children,
 }: ExamGuardProps & { attemptId: string }) {
+  const t = useTranslations("guard");
   const proctor = useExamProctor({ attemptId, settings, initialViolations, active, onAutoSubmit, beforeReport });
   const { violations, maxViolations, warning, needsFullscreen, locked } = proctor;
   const blocked = active && (locked || needsFullscreen);
@@ -151,7 +154,7 @@ function ActiveExam({
   }, [blocked]);
 
   const badgeColor =
-    violations === 0 ? "bg-white text-slate-600 border-slate-200" :
+    violations === 0 ? "bg-white text-ink-600 border-ink-200" :
     violations < maxViolations ? "bg-amber-50 text-amber-700 border-amber-300" :
     "bg-red-50 text-red-700 border-red-300";
 
@@ -160,25 +163,25 @@ function ActiveExam({
       <div inert={blocked} className="select-none">{children}</div>
 
       {active && (
-        <div className={`fixed bottom-4 left-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full border shadow-sm text-xs font-bold ${badgeColor}`}>
-          <ShieldAlert size={14} /> Violations: {violations}/{maxViolations}
+        <div className={`fixed bottom-4 left-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold ${badgeColor}`}>
+          <ShieldAlert size={14} /> {t("violations", { n: violations, max: maxViolations })}
         </div>
       )}
 
       {active && warning && !locked && (
         <div role="alert" key={warning.id}
           className="fixed top-16 inset-x-0 z-40 mx-auto max-w-xl px-4">
-          <div className={`flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg text-sm text-white ${warning.counted ? "bg-red-600" : "bg-slate-800"}`}>
+          <div className={`flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg text-sm text-white ${warning.counted ? "bg-red-600" : "bg-ink-800"}`}>
             <AlertTriangle size={18} className="shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="font-bold">{VIOLATION_LABELS[warning.type]}</p>
+              <p className="font-bold">{t(`type.${warning.type}`)}</p>
               <p className="text-white/85">
                 {warning.counted
-                  ? `This was recorded as a violation. ${warning.remaining} warning${warning.remaining === 1 ? "" : "s"} left before your exam is submitted automatically.`
-                  : "This action is blocked during the exam and has been logged."}
+                  ? t("recorded", { count: warning.remaining })
+                  : t("blocked")}
               </p>
             </div>
-            <button onClick={proctor.dismissWarning} aria-label="Dismiss" className="text-white/70 hover:text-white">
+            <button onClick={proctor.dismissWarning} aria-label={t("dismiss")} className="text-white/70 hover:text-white">
               <X size={16} />
             </button>
           </div>
@@ -186,30 +189,30 @@ function ActiveExam({
       )}
 
       {active && needsFullscreen && !locked && (
-        <div ref={overlay} className="fixed inset-0 z-[60] bg-slate-900/95 flex items-center justify-center p-4">
+        <div ref={overlay} className="fixed inset-0 z-[60] bg-ink-900/95 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
-            <Maximize size={40} className="mx-auto text-indigo-600 mb-4" />
-            <h2 className="text-xl font-extrabold text-slate-900 mb-2">Return to fullscreen</h2>
-            <p className="text-sm text-slate-500 mb-6">
-              You left fullscreen, and this was recorded. The exam stays locked until you go back. Your timer keeps running.
+            <Maximize size={40} className="mx-auto text-brand-600 mb-4" />
+            <h2 className="text-xl font-extrabold text-ink-900 mb-2">{t("returnTitle")}</h2>
+            <p className="text-sm text-ink-600 mb-6">
+              {t("returnText")}
             </p>
             <button onClick={() => void enterFullscreen()} autoFocus
-              className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors">
-              <Maximize size={18} /> Re-enter fullscreen
+              className="btn-primary w-full min-h-12">
+              <Maximize size={18} /> {t("returnButton")}
             </button>
           </div>
         </div>
       )}
 
       {active && locked && (
-        <div ref={overlay} className="fixed inset-0 z-[60] bg-slate-900/95 flex items-center justify-center p-4">
+        <div ref={overlay} className="fixed inset-0 z-[60] bg-ink-900/95 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
             <ShieldAlert size={40} className="mx-auto text-red-600 mb-4" />
-            <h2 className="text-xl font-extrabold text-slate-900 mb-2">Exam submitted due to violations</h2>
-            <p className="text-sm text-slate-500">
-              You reached {maxViolations} violation{maxViolations > 1 ? "s" : ""}. Your exam was submitted with the answers saved so far. Redirecting to your results…
+            <h2 className="text-xl font-extrabold text-ink-900 mb-2">{t("lockedTitle")}</h2>
+            <p className="text-sm text-ink-600">
+              {t("lockedText", { count: maxViolations })}
             </p>
-            <Loader2 size={20} className="animate-spin mx-auto mt-5 text-slate-400" />
+            <Loader2 size={20} className="animate-spin mx-auto mt-5 text-ink-400" />
           </div>
         </div>
       )}

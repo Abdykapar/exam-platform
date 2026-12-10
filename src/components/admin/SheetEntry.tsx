@@ -58,11 +58,11 @@ export default function SheetEntry({
   };
 
   return (
-    <form onSubmit={handleSubmit} className={`bg-white rounded-2xl shadow-sm p-5 space-y-4 ${editing ? "border-2 border-indigo-200" : "border border-slate-200"}`}>
+    <form onSubmit={handleSubmit} className={`bg-white rounded-2xl p-5 space-y-4 ${editing ? "border-2 border-brand-200" : "border border-ink-200"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold text-slate-800">{editing ? `Edit sheet #${editing.number}` : "Enter answers from a sheet"}</h2>
+        <h2 className="font-bold text-ink-900">{editing ? `Edit sheet #${editing.number}` : "Enter answers from a sheet"}</h2>
         {lastSaved && !editing && (
-          <span className="flex items-center gap-1.5 text-sm text-emerald-700">
+          <span className="flex items-center gap-1.5 text-sm text-brand-700">
             <CheckCircle size={15} /> Saved #{lastSaved.number}{lastSaved.studentName && ` · ${lastSaved.studentName}`} · {lastSaved.score}%
           </span>
         )}
@@ -75,7 +75,7 @@ export default function SheetEntry({
           <div className="flex gap-1.5">
             {session.variants.map(v => (
               <button key={v.letter} type="button" onClick={() => setVariant(v.letter)}
-                className={`w-11 h-[42px] rounded-xl border-2 font-bold text-sm transition-colors ${variant === v.letter ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 text-slate-600 hover:border-indigo-300"}`}>
+                className={`w-11 h-[42px] rounded-xl border-2 font-bold text-sm transition-colors ${variant === v.letter ? "border-brand-600 bg-brand-600 text-white" : "border-ink-200 text-ink-600 hover:border-brand-300"}`}>
                 {v.letter}
               </button>
             ))}
@@ -95,7 +95,7 @@ export default function SheetEntry({
 
       {/* Live preview of how the answers were read */}
       <div>
-        <div className="flex justify-between text-xs text-slate-500 mb-2">
+        <div className="flex justify-between text-xs text-ink-600 mb-2">
           <span>Preview · version {variant}</span>
           <span>{answeredCount} of {questions.length} answered</span>
         </div>
@@ -105,7 +105,7 @@ export default function SheetEntry({
             const bad = parsed.errors.some(err => err.startsWith(`Q${i + 1}:`));
             return (
               <div key={q._id} title={q.text}
-                className={`rounded-lg px-1.5 py-1 text-center border ${bad ? "border-red-300 bg-red-50 text-red-700" : value ? "border-indigo-200 bg-indigo-50 text-indigo-800" : "border-slate-100 bg-slate-50 text-slate-400"}`}>
+                className={`rounded-lg px-1.5 py-1 text-center border ${bad ? "border-red-300 bg-red-50 text-red-700" : value ? "border-brand-200 bg-brand-50 text-brand-800" : "border-ink-100 bg-ink-50 text-ink-400"}`}>
                 <div className="text-[10px] leading-none opacity-70">{i + 1}{q.type === "multiple" ? "*" : ""}</div>
                 <div className="font-mono font-bold text-sm leading-tight">{value || "–"}</div>
               </div>
