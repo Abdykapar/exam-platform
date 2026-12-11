@@ -14,7 +14,8 @@
     "terms": "Terms",
     "contact": "Contact",
     "teach": "Teaching",
-    "examNotFound": "Exam not found"
+    "examNotFound": "Exam not found",
+    "confirm": "Confirm your email"
   },
   "lang": {
     "label": "Language"
@@ -379,7 +380,18 @@
   },
   "forgot": {
     "title": "Reset your password",
-    "text": "Password reset by email isn't available yet. Ask your teacher or your school's Bilim administrator to reset your password for you.",
+    "intro": "Enter the email you use for Bilim. We'll send you a 6-digit code to set a new password.",
+    "send": "Send code",
+    "sending": "Sending…",
+    "sent": "If {email} has a Bilim account, we've sent it a code. It's valid for 15 minutes. Check your spam folder too.",
+    "codeLabel": "Code from the email",
+    "newPassword": "New password",
+    "save": "Set new password",
+    "saving": "Saving…",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {seconds}s",
+    "otherEmail": "Use a different email",
+    "failed": "Something went wrong. Please try again.",
     "back": "Back to log in"
   },
   "verify": {
@@ -453,5 +465,23 @@
       "blocked_shortcut": "Used a blocked shortcut",
       "devtools_shortcut": "Tried to open developer tools"
     }
+  },
+  "confirm": {
+    "title": "Confirm your email",
+    "text": "We sent a 6-digit code to <b>{email}</b>. Enter it below. Check your spam folder if you can't find it.",
+    "codeLabel": "Confirmation code",
+    "confirm": "Confirm email",
+    "confirming": "Confirming…",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {seconds}s",
+    "resent": "We sent a new code. It's valid for 15 minutes.",
+    "skip": "Skip for now",
+    "failed": "Something went wrong. Please try again.",
+    "doneTitle": "Email confirmed",
+    "doneText": "Thanks! {email} is confirmed. You can now reset your password by email if you ever need to.",
+    "continue": "Continue",
+    "banner": "Please confirm your email <b>{email}</b> so you can recover your account.",
+    "bannerCta": "Confirm now",
+    "dismiss": "Hide this message"
   }
 }

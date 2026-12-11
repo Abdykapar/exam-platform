@@ -33,7 +33,8 @@ export default function RegisterPage({ searchParams }: { searchParams: Promise<{
     setLoading(true);
     try {
       await register(form);
-      router.push(redirectTo);
+      // A code was just emailed; confirming is optional and can be skipped
+      router.push(`/confirm-email?next=${encodeURIComponent(redirectTo)}`);
     } catch (err: unknown) {
       setError(err instanceof ApiError ? friendly(err) : t("registerFailed"));
     } finally {

@@ -96,6 +96,13 @@ export const api = {
     /** credential = the ID token from Google Identity Services. role only applies to new accounts. */
     google: (body: { credential: string; role?: string }) =>
       request<Res<{ user: User }> & { token: string }>("/auth/google", json("POST", body)),
+    /** Emails a new confirmation code (429 during the one-minute wait). */
+    sendConfirmation: () => request<Res<{ email: string; emailVerified: boolean }>>("/auth/email/send", json("POST", {})),
+    confirmEmail: (code: string) => request<Res<{ user: User }>>("/auth/email/confirm", json("POST", { code })),
+    /** Always succeeds, whether or not the email has an account. */
+    forgotPassword: (email: string) => request<Res<{ sent: boolean }>>("/auth/password/forgot", json("POST", { email })),
+    resetPassword: (body: { email: string; code: string; password: string }) =>
+      request<Res<{ user: User }> & { token: string }>("/auth/password/reset", json("POST", body)),
     getMe: () => request<Res<{ user: User }>>("/auth/me"),
 
     updateProfile: (body: Partial<Pick<User, "firstName" | "lastName" | "bio" | "avatar">>) =>
@@ -283,6 +290,8 @@ export interface User {
   avatar?: string;
   /** Joined a password-protected exam by link, without an account. */
   isGuest?: boolean;
+  /** Proved they own the email (code from email, or Google sign-in). */
+  emailVerified?: boolean;
   createdAt: string;
 }
 

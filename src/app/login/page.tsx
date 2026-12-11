@@ -56,7 +56,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
         <div className={authField}>
           <span className="flex justify-between gap-3">
             <label htmlFor="login-password">{t("password")}</label>
-            <Link href="/forgot-password" className="font-bold text-brand-600 hover:text-brand-700">{t("forgot")}</Link>
+            <Link href={email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password"} className="font-bold text-brand-600 hover:text-brand-700">{t("forgot")}</Link>
           </span>
           <span className="relative">
             <input id="login-password" type={showPw ? "text" : "password"} autoComplete="current-password" value={password}

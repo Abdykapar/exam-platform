@@ -7,6 +7,7 @@ import { Menu, X, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Logo } from "@/components/site/Brand";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
+import EmailBanner from "@/components/site/EmailBanner";
 
 export default function Navbar() {
   const t = useTranslations("nav");
@@ -31,6 +32,7 @@ export default function Navbar() {
   };
 
   return (
+    <>
     <header className="print:hidden sticky top-0 z-50 bg-white border-b border-ink-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 h-[72px] flex items-center justify-between gap-6">
         <Logo />
@@ -106,5 +108,7 @@ export default function Navbar() {
         </div>
       )}
     </header>
+    <EmailBanner />
+    </>
   );
 }

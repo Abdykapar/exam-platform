@@ -11,8 +11,10 @@ interface AuthContextType {
   /** Signs in (or signs up) with a Google ID token. role only applies to new accounts. */
   loginWithGoogle: (credential: string, role?: string) => Promise<void>;
   logout: () => void;
-  /** Signs in with a token from elsewhere (guest exam join). */
+  /** Signs in with a token from elsewhere (guest exam join, password reset). */
   setSession: (token: string, user: User) => void;
+  /** Replaces the signed-in user's data, e.g. after confirming the email. */
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -60,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u);
   };
 
+  const updateUser = (u: User) => setUser(u);
+
   const logout = () => {
     localStorage.removeItem("token");
     setToken(null);
@@ -67,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, logout, setSession }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, logout, setSession, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

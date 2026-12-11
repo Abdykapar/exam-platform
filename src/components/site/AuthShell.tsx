@@ -6,8 +6,8 @@ import { Check } from "lucide-react";
 import { Logo } from "@/components/site/Brand";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 
-/** Split layout for log in / sign up: teal brand panel + form with tabs. */
-export default function AuthShell({ mode, next, children }: { mode: "login" | "register"; next?: string; children: ReactNode }) {
+/** Split layout for log in / sign up: teal brand panel + form with tabs. mode "plain" hides the tabs. */
+export default function AuthShell({ mode, next, children }: { mode: "login" | "register" | "plain"; next?: string; children: ReactNode }) {
   const t = useTranslations("auth");
   const q = next ? `?next=${encodeURIComponent(next)}` : "";
   const tab = (active: boolean) =>
@@ -32,10 +32,12 @@ export default function AuthShell({ mode, next, children }: { mode: "login" | "r
       <section className="flex-[1_1_420px] flex items-center justify-center px-4 sm:px-8 py-8 sm:py-12">
         <div className="w-full max-w-[440px] flex flex-col gap-5">
           <div className="flex justify-end"><LanguageSwitcher bordered /></div>
-          <div role="tablist" aria-label={t("tabs")} className="flex gap-1 bg-ink-50 rounded-[14px] p-1">
-            <Link href={`/login${q}`} role="tab" aria-selected={mode === "login"} className={tab(mode === "login")}>{t("login")}</Link>
-            <Link href={`/register${q}`} role="tab" aria-selected={mode === "register"} className={tab(mode === "register")}>{t("signup")}</Link>
-          </div>
+          {mode !== "plain" && (
+            <div role="tablist" aria-label={t("tabs")} className="flex gap-1 bg-ink-50 rounded-[14px] p-1">
+              <Link href={`/login${q}`} role="tab" aria-selected={mode === "login"} className={tab(mode === "login")}>{t("login")}</Link>
+              <Link href={`/register${q}`} role="tab" aria-selected={mode === "register"} className={tab(mode === "register")}>{t("signup")}</Link>
+            </div>
+          )}
           {children}
         </div>
       </section>

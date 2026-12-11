@@ -1,4 +1,5 @@
 "use client";
+import EmailBanner from "@/components/site/EmailBanner";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -105,6 +106,7 @@ export default function DashboardPage() {
       <Sidebar user={user} onLogout={() => { logout(); router.push("/"); }} />
 
       <main className="flex-1 min-w-0 p-4 sm:p-8 flex flex-col gap-6">
+        <EmailBanner inline />
         <div className="flex flex-wrap justify-between items-center gap-4">
           <div>
             <h1 className="mb-1 text-[28px] sm:text-[30px] font-extrabold tracking-tight">{t("hello", { name: user.firstName })}</h1>
