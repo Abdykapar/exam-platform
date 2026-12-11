@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Globe } from "lucide-react";
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locales";
+import { sharedCookieDomain } from "@/lib/site";
 
 /** Saves the language in a cookie; the server reads it and re-renders with <html lang> set. */
 export default function LanguageSwitcher({ className = "", bordered = false }: { className?: string; bordered?: boolean }) {
@@ -13,7 +14,10 @@ export default function LanguageSwitcher({ className = "", bordered = false }: {
   const [pending, startTransition] = useTransition();
 
   const change = (next: Locale) => {
-    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    const domain = sharedCookieDomain();
+    // An older cookie set without a domain would be sent first and win: remove it
+    if (domain) document.cookie = `${LOCALE_COOKIE}=; path=/; max-age=0`;
+    document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax${domain}`;
     startTransition(() => router.refresh());
   };
 

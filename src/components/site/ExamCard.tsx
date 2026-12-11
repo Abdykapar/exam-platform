@@ -7,7 +7,8 @@ import { formatDateTime } from "@/lib/format";
 
 // TODO(backend): the design's meta row also shows the exam language ("KG · RU") and the
 // top-right shows a price. Exams have neither field yet, so every exam shows "Free" and no language.
-export function ExamCard({ exam }: { exam: Exam }) {
+/** href: an absolute link to the exam on the main site, used on school sites (another host). */
+export function ExamCard({ exam, href }: { exam: Exam; href?: string }) {
   const t = useTranslations("card");
   const tl = useTranslations("levels");
   const windowState = examWindowState(exam);
@@ -30,7 +31,9 @@ export function ExamCard({ exam }: { exam: Exam }) {
         <span className="inline-flex items-center gap-1.5"><Clock size={14} aria-hidden="true" />{t("minutes", { count: exam.duration })}</span>
         <span className="inline-flex items-center gap-1.5"><BarChart3 size={14} aria-hidden="true" />{tl(exam.difficulty)}</span>
       </div>
-      <Link href={`/exams/${exam._id}`} className="btn-primary w-full mt-auto">{t("view")}</Link>
+      {href
+        ? <a href={href} className="btn-primary w-full mt-auto">{t("view")}</a>
+        : <Link href={`/exams/${exam._id}`} className="btn-primary w-full mt-auto">{t("view")}</Link>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { DoorOpen, FileText, FolderOpen, Loader2, Printer, ShieldAlert } from "lucide-react";
+import { Building2, DoorOpen, FileText, FolderOpen, Loader2, Printer, School, ShieldAlert } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/lib/auth-context";
 
@@ -11,7 +11,11 @@ const NAV = [
   { href: "/admin/categories", label: "Categories", icon: FolderOpen },
   { href: "/admin/offline", label: "Paper exams", icon: Printer },
   { href: "/admin/seating", label: "Exam rooms", icon: DoorOpen },
+  { href: "/admin/school", label: "My school", icon: School },
 ];
+
+/** Platform admins only. */
+const ADMIN_NAV = [{ href: "/admin/schools", label: "Schools", icon: Building2 }];
 
 export default function AdminShell({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -53,8 +57,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <div className="hidden lg:block px-3 pt-2 pb-3 text-xs font-extrabold text-ink-600 uppercase tracking-[0.08em]">
               {user.role === "admin" ? "Admin" : "Teacher"}
             </div>
-            {NAV.map(({ href, label, icon: Icon }) => {
-              const active = pathname.startsWith(href);
+            {[...NAV, ...(user.role === "admin" ? ADMIN_NAV : [])].map(({ href, label, icon: Icon }) => {
+              // "/admin/school" must not light up on "/admin/schools"
+              const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link key={href} href={href}
                   className={`flex items-center gap-2.5 min-h-11 px-3 rounded-xl text-[15px] font-bold whitespace-nowrap transition-colors ${active ? "bg-brand-100 text-brand-700" : "text-ink-900 hover:bg-ink-50"}`}>

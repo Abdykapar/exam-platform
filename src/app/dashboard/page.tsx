@@ -1,10 +1,11 @@
 "use client";
 import EmailBanner from "@/components/site/EmailBanner";
+import SchoolCard from "@/components/school/SchoolCard";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LayoutDashboard, ListChecks, LogOut, PenSquare, Search } from "lucide-react";
+import { LayoutDashboard, ListChecks, LogOut, PenSquare, School, Search } from "lucide-react";
 import { api, type Attempt, type DashboardStats, type RecentAttempt, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Logo } from "@/components/site/Brand";
@@ -33,6 +34,7 @@ function Sidebar({ user, onLogout }: { user: User; onLogout: () => void }) {
     { icon: Search, label: t("findExams"), href: "/exams" },
     { icon: ListChecks, label: t("results"), href: "/dashboard#results" },
     ...(user.role !== "student" ? [{ icon: PenSquare, label: t("teach"), href: "/admin" }] : []),
+    ...(user.school ? [{ icon: School, label: t("mySchool"), href: "/admin/school" }] : []),
   ];
   const roleLabel = user.isGuest ? t("guest") : user.role === "student" ? t("student") : user.role === "admin" ? t("admin") : t("teacher");
   return (
@@ -114,6 +116,8 @@ export default function DashboardPage() {
           </div>
           <Link href="/exams" className="btn-primary">{t("findExam")}</Link>
         </div>
+
+        <SchoolCard />
 
         {error ? (
           <ErrorState message={error} onRetry={() => { setError(""); load(); }} />

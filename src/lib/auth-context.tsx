@@ -1,13 +1,13 @@
 "use client";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { api, ApiError, User } from "./api";
+import { api, ApiError, type RegisterInput, type User } from "./api";
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: { firstName: string; lastName: string; email: string; password: string; role: string }) => Promise<void>;
+  register: (data: RegisterInput) => Promise<void>;
   /** Signs in (or signs up) with a Google ID token. role only applies to new accounts. */
   loginWithGoogle: (credential: string, role?: string) => Promise<void>;
   logout: () => void;
@@ -15,6 +15,18 @@ interface AuthContextType {
   setSession: (token: string, user: User) => void;
   /** Replaces the signed-in user's data, e.g. after confirming the email. */
   updateUser: (user: User) => void;
+  /** Gets a new token with the user's current role (after joining or creating a school). */
+  refreshSession: () => Promise<void>;
+}
+
+/** The role inside a JWT, without verifying it (the server does that). */
+function tokenRole(token: string): string | null {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload)).role ?? null;
+  } catch {
+    return null;
+  }
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -28,7 +40,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const stored = localStorage.getItem("token");
     const restore = stored
       ? api.auth.getMe()
-        .then(res => { setToken(stored); setUser(res.data.user); })
+        .then(async res => {
+          let t = stored;
+          // The role changed since the token was issued (e.g. a school approved this user as a
+          // teacher): get a token with the new role, or role-protected requests fail with 403
+          if (tokenRole(stored) !== res.data.user.role) {
+            const fresh = await api.auth.refresh().catch(() => null);
+            if (fresh) { t = fresh.token; localStorage.setItem("token", t); }
+          }
+          setToken(t);
+          setUser(res.data.user);
+        })
         // Only a rejected token logs out; a network error keeps it for the next visit
         .catch(err => { if (err instanceof ApiError && err.status === 401) localStorage.removeItem("token"); })
       : Promise.resolve();
@@ -42,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.data.user);
   };
 
-  const register = async (data: Parameters<typeof api.auth.register>[0]) => {
+  const register = async (data: RegisterInput) => {
     const res = await api.auth.register(data);
     localStorage.setItem("token", res.token);
     setToken(res.token);
@@ -64,6 +86,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateUser = (u: User) => setUser(u);
 
+  const refreshSession = async () => {
+    const res = await api.auth.refresh();
+    setSession(res.token, res.data.user);
+  };
+
   const logout = () => {
     localStorage.removeItem("token");
     setToken(null);
@@ -71,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, logout, setSession, updateUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, logout, setSession, updateUser, refreshSession }}>
       {children}
     </AuthContext.Provider>
   );

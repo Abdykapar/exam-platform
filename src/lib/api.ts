@@ -85,8 +85,10 @@ type Res<T> = { success: boolean; data: T };
 
 export const api = {
   auth: {
-    register: (body: { firstName: string; lastName: string; email: string; password: string; role: string }) =>
+    register: (body: RegisterInput) =>
       request<Res<{ user: User }> & { token: string }>("/auth/register", json("POST", body)),
+    /** A new token carrying the user's current role (e.g. after a school approved them as a teacher). */
+    refresh: () => request<Res<{ user: User }> & { token: string }>("/auth/refresh", json("POST", {})),
 
     login: (body: { email: string; password: string }) =>
       request<Res<{ user: User }> & { token: string }>("/auth/login", json("POST", body)),
@@ -136,6 +138,9 @@ export const api = {
     update: (id: string, body: Partial<ExamInput>) =>
       request<Res<{ exam: InstructorExam }>>(`/exams/${id}`, json("PATCH", body)),
     remove: (id: string) => request<Res<object>>(`/exams/${id}`, json("DELETE")),
+    /** An unpublished copy owned by the caller (their school by default). */
+    duplicate: (id: string, owner?: ExamOwner) =>
+      request<Res<{ exam: InstructorExam }>>(`/exams/${id}/duplicate`, json("POST", owner ? { owner } : {})),
     publish: (id: string) => request<Res<{ exam: InstructorExam }>>(`/exams/${id}/publish`, json("POST")),
     unpublish: (id: string) => request<Res<{ exam: InstructorExam }>>(`/exams/${id}/unpublish`, json("POST")),
   },
@@ -143,6 +148,11 @@ export const api = {
   instructor: {
     exams: {
       list: () => request<Res<{ exams: Exam[] }>>("/instructor/exams"),
+      /** Every exam of the caller's school; canEdit marks the ones they may change. */
+      school: () => request<Res<{ exams: SchoolExam[] }>>("/instructor/school-exams"),
+      /** Read-only, answers included: colleagues' school exams. */
+      viewSchool: (id: string) =>
+        request<Res<{ exam: InstructorExam & { instructor: User | string }; canEdit: boolean }>>(`/instructor/school-exams/${id}`),
       get: (id: string) => request<Res<{ exam: InstructorExam }>>(`/instructor/exams/${id}`),
       attempts: (id: string) => request<Res<{ attempts: InstructorAttempt[] }>>(`/instructor/exams/${id}/attempts`),
       resultsSummary: (id: string) => request<Res<ResultsSummary>>(`/instructor/exams/${id}/results/summary`),
@@ -242,6 +252,45 @@ export const api = {
     verify: (id: string) => request<Res<{ certificate: Certificate }>>(`/certificates/${encodeURIComponent(id)}`),
   },
 
+  schools: {
+    checkSubdomain: (name: string) =>
+      request<Res<SubdomainCheck>>(`/schools/check-subdomain?name=${encodeURIComponent(name)}`),
+    create: (body: SchoolInput) =>
+      request<Res<{ school: School; user: User }> & { token: string }>("/schools", json("POST", body)),
+    /** The caller's school and role, or their pending request. */
+    mine: () => request<Res<MySchool>>("/schools/me"),
+    update: (body: SchoolUpdate) => request<Res<{ school: School }>>("/schools/me", json("PATCH", body)),
+    joinCode: () => request<Res<{ joinCode: JoinCode }>>("/schools/me/join-code"),
+    regenerateJoinCode: () => request<Res<{ joinCode: JoinCode }>>("/schools/me/join-code/regenerate", json("POST")),
+    updateJoinCode: (body: { enabled?: boolean; expiresAt?: string | null; maxUses?: number }) =>
+      request<Res<{ joinCode: JoinCode }>>("/schools/me/join-code", json("PATCH", body)),
+    join: (code: string) => request<Res<{ request: PendingRequest }>>("/schools/join", json("POST", { code })),
+    cancelJoin: () => request<Res<object>>("/schools/join", json("DELETE")),
+    leave: () => request<Res<object>>("/schools/leave", json("POST")),
+    members: (status?: MemberStatus) =>
+      request<Res<{ members: SchoolMember[] }>>(`/schools/me/members${status ? `?status=${status}` : ""}`),
+    approve: (id: string) => request<Res<object>>(`/schools/me/members/${id}/approve`, json("POST")),
+    reject: (id: string) => request<Res<object>>(`/schools/me/members/${id}/reject`, json("POST")),
+    removeMember: (id: string) => request<Res<object>>(`/schools/me/members/${id}`, json("DELETE")),
+    invite: (email: string) => request<Res<{ invite: SchoolInvite }>>("/schools/me/invites", json("POST", { email })),
+    invites: () => request<Res<{ invites: SchoolInvite[] }>>("/schools/me/invites"),
+    revokeInvite: (id: string) => request<Res<object>>(`/schools/me/invites/${id}`, json("DELETE")),
+    previewInvite: (token: string) => request<Res<InvitePreview>>(`/schools/invites/${encodeURIComponent(token)}`),
+    acceptInvite: (token: string) =>
+      request<Res<{ user: User; school: SchoolBrief }> & { token: string }>(
+        `/schools/invites/${encodeURIComponent(token)}/accept`, json("POST"),
+      ),
+  },
+
+  admin: {
+    schools: (p: { status?: SchoolStatus; search?: string; page?: number }) => {
+      const q = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+      return request<Res<{ schools: AdminSchool[]; total: number; page: number; pages: number }>>(`/admin/schools?${q}`);
+    },
+    setSchoolStatus: (id: string, status: SchoolStatus) =>
+      request<Res<{ school: School }>>(`/admin/schools/${id}`, json("PATCH", { status })),
+  },
+
   dashboard: {
     get: () =>
       request<Res<{ stats: DashboardStats; recentAttempts: RecentAttempt[]; scoreHistory: number[] }>>("/dashboard"),
@@ -292,7 +341,21 @@ export interface User {
   isGuest?: boolean;
   /** Proved they own the email (code from email, or Google sign-in). */
   emailVerified?: boolean;
+  /** Id of the school they are an active member of. */
+  school?: string | null;
   createdAt: string;
+}
+
+export interface RegisterInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  role: string;
+  /** Registers a school owned by this user; pending until an admin approves it. */
+  school?: SchoolInput;
+  /** A school's join code: asks to join, the owner approves. */
+  joinCode?: string;
 }
 
 export interface Category {
@@ -338,6 +401,10 @@ export interface Exam {
   endsAt?: string | null;
   showScore?: boolean;
   showAnswers?: ShowAnswers;
+  /** The school that owns the exam; null for personal exams. */
+  school?: string | null;
+  /** Listed on the school's public page. */
+  showOnProfile?: boolean;
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
@@ -365,7 +432,14 @@ export interface ExamInput {
   endsAt?: string | null;
   showScore?: boolean;
   showAnswers?: ShowAnswers;
+  /** Defaults to the school for its members. A school exam can't be made personal. */
+  owner?: ExamOwner;
+  showOnProfile?: boolean;
 }
+
+export type ExamOwner = "personal" | "school";
+
+export type SchoolExam = Exam & { canEdit: boolean; instructor: Pick<User, "_id" | "firstName" | "lastName"> | null };
 
 export type ShowAnswers = "never" | "after_submit" | "after_end";
 
@@ -705,4 +779,112 @@ export interface SeatingStudents {
 
 export interface RoomList extends SeatingRoom {
   students: SeatingStudent[];
+}
+
+export type SchoolStatus = "pending" | "active" | "suspended";
+export type SchoolRole = "owner" | "teacher";
+export type MemberStatus = "pending" | "active" | "rejected" | "removed";
+
+export interface SchoolSocials {
+  instagram?: string;
+  telegram?: string;
+  facebook?: string;
+  website?: string;
+}
+
+/** A school's public profile. */
+export interface School {
+  _id: string;
+  name: string;
+  subdomain: string;
+  status?: SchoolStatus;
+  description: string;
+  city: string;
+  address: string;
+  phone: string;
+  email: string;
+  socials: SchoolSocials;
+  emoji: string;
+  primaryColor: string;
+  createdAt: string;
+  /** e.g. https://lyceum12.bilim.biz (on /schools/me). */
+  url?: string;
+}
+
+export type SchoolBrief = Pick<School, "name" | "subdomain" | "emoji">;
+
+export interface SchoolInput {
+  name: string;
+  subdomain: string;
+  city?: string;
+}
+
+export type SchoolUpdate = Partial<
+  Pick<School, "name" | "description" | "city" | "address" | "phone" | "email" | "socials" | "emoji" | "primaryColor">
+>;
+
+export interface SubdomainCheck {
+  subdomain: string;
+  available: boolean;
+  reason: "format" | "reserved" | "taken" | null;
+  message: string | null;
+}
+
+export interface PendingRequest {
+  _id: string;
+  requestedAt: string;
+  school: SchoolBrief;
+}
+
+export interface MySchool {
+  school: School | null;
+  membership: { _id: string; role: SchoolRole; joinedVia: "owner" | "code" | "invite" } | null;
+  pendingRequest: PendingRequest | null;
+}
+
+export interface JoinCode {
+  code: string;
+  enabled: boolean;
+  expiresAt: string | null;
+  /** 0 = unlimited. */
+  maxUses: number;
+  uses: number;
+}
+
+export interface SchoolMember {
+  _id: string;
+  role: SchoolRole;
+  status: MemberStatus;
+  joinedVia: "owner" | "code" | "invite";
+  requestedAt: string;
+  decidedAt: string | null;
+  user: Pick<User, "_id" | "firstName" | "lastName" | "email" | "avatar" | "role"> | null;
+}
+
+export interface SchoolInvite {
+  _id: string;
+  email: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface InvitePreview {
+  school: SchoolBrief;
+  /** Partly hidden, e.g. a***@mail.com */
+  email: string;
+  expiresAt: string;
+}
+
+export interface AdminSchool extends School {
+  status: SchoolStatus;
+  owner: Pick<User, "_id" | "firstName" | "lastName" | "email"> | null;
+  memberCount: number;
+  url: string;
+}
+
+/** What /public/schools/:subdomain returns. */
+export interface PublicSchool {
+  school: School;
+  teacherCount: number;
+  exams: Exam[];
 }

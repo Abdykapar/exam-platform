@@ -15,7 +15,8 @@
     "contact": "Contact",
     "teach": "Teaching",
     "examNotFound": "Exam not found",
-    "confirm": "Confirm your email"
+    "confirm": "Confirm your email",
+    "joinSchool": "Join a school"
   },
   "lang": {
     "label": "Language"
@@ -342,7 +343,8 @@
     "notPassed": "Not passed",
     "history": "Score history",
     "historyLead": "Your last {count} graded exams",
-    "historyEmpty": "Your scores will appear here after your first exam."
+    "historyEmpty": "Your scores will appear here after your first exam.",
+    "mySchool": "My school"
   },
   "auth": {
     "tabs": "Account",
@@ -376,7 +378,23 @@
     "registerFailed": "Registration failed",
     "orEmail": "or continue with email",
     "googleFailed": "Google sign-in didn't work. Please try again.",
-    "googleUnavailable": "Google sign-in couldn't load. You can still use your email and password."
+    "googleUnavailable": "Google sign-in couldn't load. You can still use your email and password.",
+    "school": "School",
+    "schoolHint": "Your school's page",
+    "schoolDetails": "School details",
+    "schoolName": "School name",
+    "schoolNamePlaceholder": "e.g. Lyceum No. 12",
+    "subdomain": "Web address",
+    "subdomainHint": "Letters, digits and hyphens. This can't be changed later.",
+    "subdomainChecking": "Checking…",
+    "subdomainFree": "{url} is available",
+    "subdomainTaken": "This address can't be used. Please choose another one.",
+    "city": "City",
+    "schoolReview": "We review new schools before their page goes online. You can invite teachers and create exams right away.",
+    "signupSchool": "Register school",
+    "haveJoinCode": "I have a school join code",
+    "joinCode": "School join code",
+    "joinCodeHint": "Your school approves the request, then you can create exams for it."
   },
   "forgot": {
     "title": "Reset your password",
@@ -483,5 +501,66 @@
     "banner": "Please confirm your email <b>{email}</b> so you can recover your account.",
     "bannerCta": "Confirm now",
     "dismiss": "Hide this message"
+  },
+  "schoolCard": {
+    "title": "Your school",
+    "lead": "Teach at a school on Bilim? Enter the join code your school gave you.",
+    "codeLabel": "Join code",
+    "join": "Ask to join",
+    "orCreate": "Run a school?",
+    "createLink": "Register your school",
+    "schoolName": "School name",
+    "subdomain": "Web address",
+    "checking": "Checking…",
+    "available": "Available",
+    "city": "City",
+    "reviewNote": "We review new schools before their page goes online.",
+    "create": "Register school",
+    "back": "Back",
+    "owner": "You own this school",
+    "teacher": "You teach here",
+    "pendingReview": "waiting for review",
+    "suspended": "page suspended",
+    "openSite": "School page",
+    "manage": "Manage school",
+    "schoolExams": "School exams",
+    "leave": "Leave",
+    "leaveConfirm": "Leave {name}? The exams you made for the school stay with the school.",
+    "requestPending": "You asked to join. Waiting for the school to approve.",
+    "cancelRequest": "Cancel request"
+  },
+  "joinSchool": {
+    "title": "Join a school",
+    "forEmail": "Invitation for {email}",
+    "lead": "As a teacher of this school you can create exams for it and see your students' results.",
+    "accept": "Join as {name}",
+    "signInFirst": "Log in or create an account with the invited email address to accept.",
+    "login": "Log in",
+    "register": "Create an account",
+    "toDashboard": "Go to my dashboard"
+  },
+  "school": {
+    "nav": "School",
+    "home": "Home",
+    "exams": "Exams",
+    "contact": "Contact",
+    "login": "Log in",
+    "poweredBy": "Powered by Bilim",
+    "noDescription": "This school hasn't added a description yet.",
+    "teachers": "{count, plural, one {# teacher} other {# teachers}}",
+    "examCount": "{count, plural, one {# exam} other {# exams}}",
+    "featured": "Exams",
+    "allExams": "All exams",
+    "examsLead": "Exams from this school's teachers. You take them on Bilim.",
+    "noExams": "No exams are listed yet.",
+    "contactTitle": "Contact",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "website": "Website",
+    "instagram": "Instagram",
+    "telegram": "Telegram",
+    "facebook": "Facebook",
+    "noContacts": "No contact details yet."
   }
 }

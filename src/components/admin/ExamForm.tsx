@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { api, DEFAULT_PROCTORING, SHOW_ANSWERS_LABELS, type Category, type Difficulty, type ExamInput, type InstructorExam, type ShowAnswers } from "@/lib/api";
+import { api, DEFAULT_PROCTORING, SHOW_ANSWERS_LABELS, type Category, type Difficulty, type ExamInput, type ExamOwner, type InstructorExam, type School, type ShowAnswers } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { btnPrimary, ErrorBanner, errMsg, Field, inputCls } from "./ui";
 
 const DIFFICULTIES: Difficulty[] = ["Beginner", "Intermediate", "Advanced"];
@@ -39,6 +40,9 @@ interface FormState {
   endsAt: string;
   showScore: boolean;
   showAnswers: ShowAnswers;
+  /** Empty until we know whether the user belongs to a school. */
+  owner: ExamOwner | "";
+  showOnProfile: boolean;
 }
 
 /** Converts a loaded exam (whose category may be populated) into form input. */
@@ -63,6 +67,8 @@ export function toExamInput(exam: InstructorExam): ExamInput {
     endsAt: exam.endsAt ?? null,
     showScore: exam.showScore ?? true,
     showAnswers: exam.showAnswers ?? "after_submit",
+    owner: exam.school ? "school" : "personal",
+    showOnProfile: exam.showOnProfile ?? false,
   };
 }
 
@@ -89,6 +95,8 @@ const toState = (e?: ExamInput): FormState => ({
   endsAt: toLocalInput(e?.endsAt),
   showScore: e?.showScore ?? true,
   showAnswers: e?.showAnswers ?? "after_submit",
+  owner: e?.owner ?? "",
+  showOnProfile: e?.showOnProfile ?? false,
 });
 
 export default function ExamForm({
@@ -105,6 +113,21 @@ export default function ExamForm({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const { user } = useAuth();
+  const [school, setSchool] = useState<School | null>(null);
+  /** Was a school exam when loaded: it can't be made personal. */
+  const lockedToSchool = initial?.owner === "school";
+
+  useEffect(() => {
+    if (!user?.school) return;
+    api.schools.mine()
+      .then(res => {
+        setSchool(res.data.school);
+        // New exams belong to the school by default
+        if (res.data.school) setForm(f => (f.owner ? f : { ...f, owner: "school" }));
+      })
+      .catch(() => undefined);
+  }, [user?.school]);
 
   useEffect(() => {
     api.categories.list()
@@ -152,6 +175,9 @@ export default function ExamForm({
         endsAt: fromLocalInput(form.endsAt),
         showScore: form.showScore,
         showAnswers: form.showAnswers,
+        // Only sent when there is a choice to make
+        ...(school && form.owner ? { owner: form.owner } : {}),
+        ...((school || lockedToSchool) && form.owner === "school" ? { showOnProfile: form.showOnProfile } : {}),
       });
       setSaved(true);
     } catch (err) {
@@ -312,6 +338,34 @@ export default function ExamForm({
           </select>
         </Field>
       </fieldset>
+
+      {(school || lockedToSchool) && (
+        <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
+          <legend className="px-1 text-sm font-semibold text-ink-900">School</legend>
+          {school && (
+            <Field label="Owner"
+              hint={lockedToSchool
+                ? "School exams stay with the school, also if you leave it."
+                : "School exams stay with the school if you leave it, and the school owner can edit them. Personal exams are only yours."}>
+              <select className={`${inputCls} disabled:bg-ink-50 disabled:text-ink-400`} value={form.owner || "school"} disabled={lockedToSchool}
+                onChange={e => set("owner", e.target.value as ExamOwner)}>
+                <option value="school">{school.emoji} {school.name}</option>
+                <option value="personal">Personal (only me)</option>
+              </select>
+            </Field>
+          )}
+          {form.owner === "school" && (
+            <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
+              <input type="checkbox" checked={form.showOnProfile} onChange={e => set("showOnProfile", e.target.checked)}
+                className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
+              <span>
+                Show on the school&apos;s page
+                <span className="block text-xs text-ink-400">Listed on the school&apos;s public site once the exam is published.</span>
+              </span>
+            </label>
+          )}
+        </fieldset>
+      )}
 
       <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
         <legend className="px-1 text-sm font-semibold text-ink-900">Access</legend>
