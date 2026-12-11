@@ -371,7 +371,10 @@
     "lastName": "Last name",
     "passwordHint": "At least 8 characters",
     "creating": "Creating account…",
-    "registerFailed": "Registration failed"
+    "registerFailed": "Registration failed",
+    "orEmail": "or continue with email",
+    "googleFailed": "Google sign-in didn't work. Please try again.",
+    "googleUnavailable": "Google sign-in couldn't load. You can still use your email and password."
   },
   "forgot": {
     "title": "Reset your password",

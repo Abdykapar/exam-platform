@@ -91,6 +91,11 @@ export const api = {
     login: (body: { email: string; password: string }) =>
       request<Res<{ user: User }> & { token: string }>("/auth/login", json("POST", body)),
 
+    /** clientId is null when Google sign-in isn't configured on the server. */
+    googleConfig: () => request<Res<{ clientId: string | null }>>("/auth/google/config"),
+    /** credential = the ID token from Google Identity Services. role only applies to new accounts. */
+    google: (body: { credential: string; role?: string }) =>
+      request<Res<{ user: User }> & { token: string }>("/auth/google", json("POST", body)),
     getMe: () => request<Res<{ user: User }>>("/auth/me"),
 
     updateProfile: (body: Partial<Pick<User, "firstName" | "lastName" | "bio" | "avatar">>) =>

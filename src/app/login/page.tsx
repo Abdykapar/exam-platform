@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import AuthShell, { authField, authInput } from "@/components/site/AuthShell";
 import { useFriendlyError } from "@/components/site/States";
+import GoogleButton from "@/components/site/GoogleButton";
 
 // Off unless explicitly enabled (never set it in production)
 const DEMO_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO === "true";
@@ -45,6 +46,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
       <h2 className="text-[28px] font-extrabold tracking-tight">{t("welcome")}</h2>
 
       {error && <div role="alert" className="px-4 py-3 bg-[#FDECE4] rounded-xl text-sm text-[#9A3412] font-semibold">{error}</div>}
+
+      <GoogleButton mode="signin" onSuccess={() => router.push(redirectTo)} onError={setError} />
 
       <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
         <label className={authField}>{t("email")}

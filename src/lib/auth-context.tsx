@@ -8,6 +8,8 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: { firstName: string; lastName: string; email: string; password: string; role: string }) => Promise<void>;
+  /** Signs in (or signs up) with a Google ID token. role only applies to new accounts. */
+  loginWithGoogle: (credential: string, role?: string) => Promise<void>;
   logout: () => void;
   /** Signs in with a token from elsewhere (guest exam join). */
   setSession: (token: string, user: User) => void;
@@ -45,6 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.data.user);
   };
 
+  const loginWithGoogle = async (credential: string, role?: string) => {
+    const res = await api.auth.google({ credential, role });
+    localStorage.setItem("token", res.token);
+    setToken(res.token);
+    setUser(res.data.user);
+  };
+
   const setSession = (t: string, u: User) => {
     localStorage.setItem("token", t);
     setToken(t);
@@ -58,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, setSession }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, logout, setSession }}>
       {children}
     </AuthContext.Provider>
   );

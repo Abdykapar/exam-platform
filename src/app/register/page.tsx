@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 import { useFriendlyError } from "@/components/site/States";
 import AuthShell, { authField, authInput } from "@/components/site/AuthShell";
+import GoogleButton from "@/components/site/GoogleButton";
 
 const ROLES = [
   { value: "student", label: "student", hint: "studentHint" },
@@ -59,6 +60,7 @@ export default function RegisterPage({ searchParams }: { searchParams: Promise<{
             );
           })}
         </div>
+        <GoogleButton mode="signup" role={form.role} onSuccess={() => router.push(redirectTo)} onError={setError} />
         <div className="grid grid-cols-2 gap-3">
           <label className={authField}>{t("firstName")}
             <input type="text" autoComplete="given-name" value={form.firstName} onChange={set("firstName")} required className={authInput} />
