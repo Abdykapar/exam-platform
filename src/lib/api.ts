@@ -260,6 +260,16 @@ export const api = {
     /** The caller's school and role, or their pending request. */
     mine: () => request<Res<MySchool>>("/schools/me"),
     update: (body: SchoolUpdate) => request<Res<{ school: School }>>("/schools/me", json("PATCH", body)),
+    /** Uploads and replaces the logo or cover. */
+    setImage: (field: SchoolImageField, image: Blob) => {
+      const form = new FormData();
+      form.append("file", image, `${field}.jpg`);
+      return upload<Res<{ school: School }>>(`/schools/me/images/${field}`, form);
+    },
+    removeImage: (field: SchoolImageField) =>
+      request<Res<{ school: School }>>(`/schools/me/images/${field}`, json("DELETE")),
+    /** Bytes of images stored, and the school's limit. */
+    storage: () => request<Res<{ used: number; quota: number }>>("/schools/me/storage"),
     joinCode: () => request<Res<{ joinCode: JoinCode }>>("/schools/me/join-code"),
     regenerateJoinCode: () => request<Res<{ joinCode: JoinCode }>>("/schools/me/join-code/regenerate", json("POST")),
     updateJoinCode: (body: { enabled?: boolean; expiresAt?: string | null; maxUses?: number }) =>
@@ -792,6 +802,16 @@ export interface SchoolSocials {
   website?: string;
 }
 
+/** An uploaded image: a large copy and a 480px one. URLs are relative (/uploads/...). */
+export interface ImageRef {
+  url: string;
+  smallUrl: string;
+  width: number;
+  height: number;
+}
+
+export type SchoolImageField = "logo" | "cover";
+
 /** A school's public profile. */
 export interface School {
   _id: string;
@@ -804,14 +824,17 @@ export interface School {
   phone: string;
   email: string;
   socials: SchoolSocials;
+  /** Shown where there is no logo. */
   emoji: string;
+  logo?: ImageRef | null;
+  cover?: ImageRef | null;
   primaryColor: string;
   createdAt: string;
   /** e.g. https://lyceum12.bilim.biz (on /schools/me). */
   url?: string;
 }
 
-export type SchoolBrief = Pick<School, "name" | "subdomain" | "emoji">;
+export type SchoolBrief = Pick<School, "name" | "subdomain" | "emoji" | "logo">;
 
 export interface SchoolInput {
   name: string;

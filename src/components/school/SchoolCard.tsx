@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { APP_DOMAIN, schoolUrl } from "@/lib/site";
 import { useFriendlyError } from "@/components/site/States";
 import { suggestSubdomain, useSubdomainCheck } from "./useSubdomainCheck";
+import SchoolLogo from "./SchoolLogo";
 
 /** Dashboard card: the user's school, their pending join request, or ways to join or create one. */
 export default function SchoolCard() {
@@ -67,7 +68,7 @@ export default function SchoolCard() {
     const isOwner = membership.role === "owner";
     return (
       <section className="card rounded-[20px] p-5 flex flex-wrap items-center gap-4">
-        <span aria-hidden="true" className="w-12 h-12 rounded-xl bg-ink-50 border border-ink-200 inline-flex items-center justify-center text-2xl">{school.emoji}</span>
+        <SchoolLogo school={school} className="w-12 h-12 rounded-xl border border-ink-200 text-2xl" />
         <div className="flex-1 min-w-48">
           <h2 className="text-lg font-extrabold">{school.name}</h2>
           <p className="text-[13px] font-semibold text-ink-600">
@@ -97,7 +98,7 @@ export default function SchoolCard() {
   if (pendingRequest) {
     return (
       <section className="card rounded-[20px] p-5 flex flex-wrap items-center gap-4">
-        <span aria-hidden="true" className="w-12 h-12 rounded-xl bg-ink-50 border border-ink-200 inline-flex items-center justify-center text-2xl">{pendingRequest.school.emoji}</span>
+        <SchoolLogo school={pendingRequest.school} className="w-12 h-12 rounded-xl border border-ink-200 text-2xl" />
         <div className="flex-1 min-w-48">
           <h2 className="text-lg font-extrabold">{pendingRequest.school.name}</h2>
           <p className="text-[13px] font-semibold text-amber-700">{t("requestPending")}</p>

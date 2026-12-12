@@ -25,14 +25,21 @@ export default async function SchoolHome({ params }: Params) {
 
   return (
     <>
-      <section className="card rounded-[20px] p-6 sm:p-8 flex flex-col gap-4">
-        <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight">{school.name}</h1>
-        {school.description
-          ? <p className="text-[15px] leading-relaxed text-ink-900 whitespace-pre-line max-w-3xl">{school.description}</p>
-          : <p className="text-[15px] text-ink-600">{t("noDescription")}</p>}
-        <div className="flex flex-wrap gap-3 text-sm font-bold text-ink-600">
-          <span className="inline-flex items-center gap-1.5"><Users size={16} aria-hidden="true" />{t("teachers", { count: teacherCount })}</span>
-          <span className="inline-flex items-center gap-1.5"><BookOpen size={16} aria-hidden="true" />{t("examCount", { count: exams.length })}</span>
+      <section className="card rounded-[20px] overflow-hidden">
+        {school.cover && (
+          // eslint-disable-next-line @next/next/no-img-element -- uploads are resized WebP served by Caddy
+          <img src={school.cover.url} alt="" width={school.cover.width} height={school.cover.height}
+            className="w-full aspect-[3/1] object-cover bg-ink-100" />
+        )}
+        <div className="p-6 sm:p-8 flex flex-col gap-4">
+          <h1 className="text-[28px] sm:text-[34px] font-extrabold tracking-tight">{school.name}</h1>
+          {school.description
+            ? <p className="text-[15px] leading-relaxed text-ink-900 whitespace-pre-line max-w-3xl">{school.description}</p>
+            : <p className="text-[15px] text-ink-600">{t("noDescription")}</p>}
+          <div className="flex flex-wrap gap-3 text-sm font-bold text-ink-600">
+            <span className="inline-flex items-center gap-1.5"><Users size={16} aria-hidden="true" />{t("teachers", { count: teacherCount })}</span>
+            <span className="inline-flex items-center gap-1.5"><BookOpen size={16} aria-hidden="true" />{t("examCount", { count: exams.length })}</span>
+          </div>
         </div>
       </section>
 

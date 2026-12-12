@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { schoolUrl } from "@/lib/site";
 import { btnSecondary, ErrorBanner, errMsg } from "@/components/admin/ui";
 import SchoolCard from "@/components/school/SchoolCard";
+import SchoolLogo from "@/components/school/SchoolLogo";
 import ProfileTab from "@/components/school/admin/ProfileTab";
 import MembersTab from "@/components/school/admin/MembersTab";
 import SchoolExamsTab from "@/components/school/admin/SchoolExamsTab";
@@ -64,7 +65,7 @@ export default function SchoolAdminPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="w-12 h-12 rounded-xl bg-white border border-ink-200 inline-flex items-center justify-center text-2xl">{school.emoji}</span>
+          <SchoolLogo school={school} className="w-12 h-12 rounded-xl border border-ink-200 text-2xl" />
           <div>
             <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900 leading-tight">{school.name}</h1>
             <p className="text-sm text-ink-600">{schoolUrl(school.subdomain).replace(/^https?:\/\//, "")} · {isOwner ? "Owner" : "Teacher"}</p>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getPublicSchool, isNotFound, mainOrigin } from "@/lib/server-api";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
+import SchoolLogo from "@/components/school/SchoolLogo";
 
 type Params = { params: Promise<{ subdomain: string }> };
 
@@ -47,9 +48,7 @@ export default async function SchoolLayout({ children, params }: Params & { chil
         <div className="h-1.5" style={{ background: "var(--school)" }} />
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Link href="/" className="flex items-center gap-3 min-w-0 mr-auto">
-            <span aria-hidden="true" className="w-11 h-11 rounded-xl bg-ink-50 border border-ink-200 inline-flex items-center justify-center text-2xl shrink-0">
-              {school.emoji}
-            </span>
+            <SchoolLogo school={school} className="w-11 h-11 rounded-xl border border-ink-200 text-2xl" />
             <span className="min-w-0">
               <span className="block text-lg font-extrabold tracking-tight truncate">{school.name}</span>
               {school.city && <span className="block text-xs font-semibold text-ink-600">{school.city}</span>}

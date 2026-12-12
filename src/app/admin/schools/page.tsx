@@ -5,6 +5,7 @@ import { api, type AdminSchool, type SchoolStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatDate } from "@/lib/format";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, inputCls } from "@/components/admin/ui";
+import SchoolLogo from "@/components/school/SchoolLogo";
 
 const FILTERS: { id: SchoolStatus | ""; label: string }[] = [
   { id: "pending", label: "Waiting for review" },
@@ -103,7 +104,9 @@ export default function AdminSchoolsPage() {
                 {data.schools.map(s => (
                   <tr key={s._id} className={busy === s._id ? "opacity-50" : ""}>
                     <td className="px-5 py-3.5">
-                      <div className="font-semibold text-ink-900">{s.emoji} {s.name}</div>
+                      <div className="font-semibold text-ink-900 flex items-center gap-2">
+                        <SchoolLogo school={s} className="w-6 h-6 rounded-md text-base" /> {s.name}
+                      </div>
                       <div className="text-xs text-ink-600">
                         {s.status === "active"
                           ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-brand-600">{s.url.replace(/^https?:\/\//, "")} <ExternalLink size={11} /></a>

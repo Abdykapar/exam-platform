@@ -9,7 +9,11 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle (.next/standalone) so production needs no node_modules install
   output: "standalone",
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` },
+      // Uploaded images: Caddy serves them in production, the backend in development
+      { source: "/uploads/:path*", destination: `${BACKEND_URL}/uploads/:path*` },
+    ];
   },
 };
 

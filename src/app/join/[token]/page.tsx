@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { api, type InvitePreview } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import AuthShell from "@/components/site/AuthShell";
+import SchoolLogo from "@/components/school/SchoolLogo";
 import { useFriendlyError } from "@/components/site/States";
 
 /** Accept an emailed invitation to teach at a school. */
@@ -51,7 +52,7 @@ export default function JoinSchoolPage({ params }: { params: Promise<{ token: st
       ) : (
         <>
           <div className="flex items-center gap-3 p-4 rounded-xl bg-ink-50">
-            <span aria-hidden="true" className="text-3xl">{invite.school.emoji}</span>
+            <SchoolLogo school={invite.school} className="w-12 h-12 rounded-xl text-3xl" />
             <div>
               <div className="text-lg font-extrabold">{invite.school.name}</div>
               <div className="text-[13px] font-semibold text-ink-600">{t("forEmail", { email: invite.email })}</div>
