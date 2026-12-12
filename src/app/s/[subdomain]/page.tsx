@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRight, BookOpen, Users } from "lucide-react";
-import { getPublicSchool, mainOrigin } from "@/lib/server-api";
+import { getPublicSchool, getSiteOverview, mainOrigin } from "@/lib/server-api";
 import { ExamCard } from "@/components/site/ExamCard";
 import ContactList from "@/components/school/ContactList";
+import PostCard from "@/components/school/site/PostCard";
+import EventItem from "@/components/school/site/EventItem";
 
 const FEATURED = 6;
 
@@ -17,11 +19,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function SchoolHome({ params }: Params) {
-  const r = await getPublicSchool((await params).subdomain);
+  const { subdomain } = await params;
+  const [r, overview] = await Promise.all([getPublicSchool(subdomain), getSiteOverview(subdomain)]);
   if (!r.ok) return null; // the layout shows the error or 404
   const { school, teacherCount, exams } = r.data;
-  const t = await getTranslations("school");
-  const main = await mainOrigin();
+  const { latestPosts = [], upcomingEvents = [] } = overview.ok ? overview.data : {};
+  const [t, locale, main] = await Promise.all([getTranslations("school"), getLocale(), mainOrigin()]);
+  const more = (href: string, label: string) => (
+    <Link href={href} className="inline-flex items-center gap-1 text-sm font-bold" style={{ color: "var(--school)" }}>
+      {label} <ArrowRight size={15} aria-hidden="true" />
+    </Link>
+  );
 
   return (
     <>
@@ -43,14 +51,34 @@ export default async function SchoolHome({ params }: Params) {
         </div>
       </section>
 
+      {latestPosts.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-xl font-extrabold">{t("latestNews")}</h2>
+            {more("/news", t("allNews"))}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {latestPosts.map(p => <PostCard key={p._id} post={p} locale={locale} />)}
+          </div>
+        </section>
+      )}
+
+      {upcomingEvents.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-xl font-extrabold">{t("upcomingEvents")}</h2>
+            {more("/events", t("allEvents"))}
+          </div>
+          <div className="flex flex-col gap-3">
+            {upcomingEvents.map(e => <EventItem key={e._id} event={e} locale={locale} compact />)}
+          </div>
+        </section>
+      )}
+
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-xl font-extrabold">{t("featured")}</h2>
-          {exams.length > FEATURED && (
-            <Link href="/exams" className="inline-flex items-center gap-1 text-sm font-bold" style={{ color: "var(--school)" }}>
-              {t("allExams")} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          )}
+          {exams.length > FEATURED && more("/exams", t("allExams"))}
         </div>
         {exams.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

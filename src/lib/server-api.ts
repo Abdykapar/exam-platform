@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import type { Exam, PublicSchool } from "@/lib/api";
+import type { Album, AlbumSummary, PublicPost, PublicStaff, SchoolEvent, SiteOverview } from "@/lib/school-content-api";
 
 /**
  * Base URL for API calls made on the Next server. BACKEND_URL points straight at the API;
@@ -51,3 +52,51 @@ export async function mainOrigin() {
   const h = await headers();
   return h.get("x-main-origin") ?? "";
 }
+
+/** GET on the API that returns `data`; status 0 when the API could not be reached. */
+async function getData<T>(path: string): Promise<ServerResult<T>> {
+  try {
+    const res = await fetch(`${await apiBase()}${path}`, { cache: "no-store" });
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, data: (await res.json()).data as T };
+  } catch (err) {
+    console.error(`[server-api] GET ${path} failed:`, err);
+    return { ok: false, status: 0 };
+  }
+}
+
+const site = (subdomain: string, path: string) => `/public/schools/${encodeURIComponent(subdomain)}${path}`;
+
+/** Which sections a school's site has, its latest news and next events. Cached per request (menu + home). */
+export const getSiteOverview = cache((subdomain: string) => getData<SiteOverview>(site(subdomain, "/overview")));
+
+export const getSitePosts = (subdomain: string, page: number) =>
+  getData<{ posts: PublicPost[]; total: number; page: number; pages: number }>(site(subdomain, `/posts?page=${page}`));
+
+/** Cached per request, so generateMetadata and the page share one fetch. */
+export const getSitePost = cache((subdomain: string, slug: string) =>
+  getData<{ post: PublicPost }>(site(subdomain, `/posts/${encodeURIComponent(slug)}`)));
+
+export const getSiteEvents = (subdomain: string, page: number) =>
+  getData<{ upcoming: SchoolEvent[]; past: SchoolEvent[]; page: number; pages: number }>(site(subdomain, `/events?page=${page}`));
+
+export const getSiteAlbums = (subdomain: string) => getData<{ albums: AlbumSummary[] }>(site(subdomain, "/albums"));
+
+export const getSiteAlbum = cache((subdomain: string, id: string) =>
+  getData<{ album: Album }>(site(subdomain, `/albums/${encodeURIComponent(id)}`)));
+
+export const getSiteStaff = (subdomain: string) => getData<{ staff: PublicStaff[] }>(site(subdomain, "/staff"));
+
+/** This site's own origin, e.g. https://lyceum12.bilim.biz, for absolute links in metadata. */
+export async function siteOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}`;
+}
+
+/** A ?page= value as a page number from 1. */
+export const pageParam = (v: string | string[] | undefined) => {
+  const n = Number(Array.isArray(v) ? v[0] : v);
+  return Number.isInteger(n) && n > 0 && n <= 1000 ? n : 1;
+};

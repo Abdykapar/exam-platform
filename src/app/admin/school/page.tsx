@@ -10,12 +10,25 @@ import SchoolLogo from "@/components/school/SchoolLogo";
 import ProfileTab from "@/components/school/admin/ProfileTab";
 import MembersTab from "@/components/school/admin/MembersTab";
 import SchoolExamsTab from "@/components/school/admin/SchoolExamsTab";
+import NewsTab from "@/components/school/admin/NewsTab";
+import EventsTab from "@/components/school/admin/EventsTab";
+import GalleryTab from "@/components/school/admin/GalleryTab";
+import StaffTab from "@/components/school/admin/StaffTab";
 
-type Tab = "exams" | "members" | "profile";
+type Tab = "exams" | "news" | "events" | "gallery" | "members" | "staff" | "profile";
 const OWNER_TABS: { id: Tab; label: string }[] = [
   { id: "exams", label: "Exams" },
+  { id: "news", label: "News" },
+  { id: "events", label: "Events" },
+  { id: "gallery", label: "Gallery" },
   { id: "members", label: "Teachers" },
+  { id: "staff", label: "Staff page" },
   { id: "profile", label: "Profile" },
+];
+const TEACHER_TABS: { id: Tab; label: string }[] = [
+  { id: "exams", label: "Exams" },
+  { id: "news", label: "News" },
+  { id: "staff", label: "My profile" },
 ];
 
 const STATUS_NOTE: Record<NonNullable<School["status"]>, { text: string; cls: string }> = {
@@ -59,6 +72,8 @@ export default function SchoolAdminPage({ searchParams }: { searchParams: Promis
   }
 
   const isOwner = membership.role === "owner";
+  const tabs = isOwner ? OWNER_TABS : TEACHER_TABS;
+  const current = tabs.some(t => t.id === tab) ? tab : "exams";
   const note = school.status ? STATUS_NOTE[school.status] : null;
 
   return (
@@ -80,20 +95,22 @@ export default function SchoolAdminPage({ searchParams }: { searchParams: Promis
 
       {note?.text && <p className={`px-4 py-3 border rounded-xl text-sm font-medium ${note.cls}`}>{note.text}</p>}
 
-      {isOwner && (
-        <div role="tablist" className="flex gap-1 border-b border-ink-200">
-          {OWNER_TABS.map(t => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-              className={`px-4 py-2.5 text-sm font-bold border-b-2 -mb-px cursor-pointer ${tab === t.id ? "border-brand-600 text-brand-700" : "border-transparent text-ink-600 hover:text-ink-900"}`}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div role="tablist" className="flex gap-1 border-b border-ink-200 overflow-x-auto">
+        {tabs.map(t => (
+          <button key={t.id} role="tab" aria-selected={current === t.id} onClick={() => setTab(t.id)}
+            className={`px-4 py-2.5 text-sm font-bold border-b-2 -mb-px cursor-pointer whitespace-nowrap ${current === t.id ? "border-brand-600 text-brand-700" : "border-transparent text-ink-600 hover:text-ink-900"}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-      {(!isOwner || tab === "exams") && <SchoolExamsTab isOwner={isOwner} />}
-      {isOwner && tab === "members" && <MembersTab />}
-      {isOwner && tab === "profile" && <ProfileTab school={school} onSaved={s => setMine(m => m && { ...m, school: { ...m.school!, ...s } })} />}
+      {current === "exams" && <SchoolExamsTab isOwner={isOwner} />}
+      {current === "news" && <NewsTab isOwner={isOwner} />}
+      {current === "staff" && <StaffTab isOwner={isOwner} />}
+      {isOwner && current === "events" && <EventsTab />}
+      {isOwner && current === "gallery" && <GalleryTab />}
+      {isOwner && current === "members" && <MembersTab />}
+      {isOwner && current === "profile" && <ProfileTab school={school} onSaved={s => setMine(m => m && { ...m, school: { ...m.school!, ...s } })} />}
     </div>
   );
 }

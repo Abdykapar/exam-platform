@@ -51,12 +51,17 @@ export default function ImageCropDialog({ file, title, aspect, maxWidth, transpa
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
-    // Browsers that can't show the format (e.g. HEIC outside Safari) fail here
+    let current = true;
+    // Browsers that can't show the format (e.g. HEIC outside Safari) fail here. A run that was
+    // cleaned up (its URL revoked) must not report its own failure.
     loadImage(url).then(
-      () => setSrc(url),
-      () => setError("This browser can't open that image. Save it as JPEG or PNG and try again."),
+      () => current && setSrc(url),
+      () => current && setError("This browser can't open that image. Save it as JPEG or PNG and try again."),
     );
-    return () => URL.revokeObjectURL(url);
+    return () => {
+      current = false;
+      URL.revokeObjectURL(url);
+    };
   }, [file]);
 
   useEffect(() => {

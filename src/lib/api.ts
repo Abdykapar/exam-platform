@@ -6,7 +6,7 @@ function getToken() {
   return localStorage.getItem("token");
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   let res: Response;
   try {
@@ -33,7 +33,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 /** Multipart POST (file uploads): the browser sets the Content-Type with its boundary. */
-async function upload<T>(path: string, form: FormData): Promise<T> {
+export async function upload<T>(path: string, form: FormData): Promise<T> {
   const token = getToken();
   let res: Response;
   try {
@@ -76,12 +76,12 @@ async function keepalive<T>(path: string, body: unknown): Promise<T> {
   }
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({
+export const json = (method: string, body?: unknown): RequestInit => ({
   method,
   ...(body !== undefined && { body: JSON.stringify(body) }),
 });
 
-type Res<T> = { success: boolean; data: T };
+export type Res<T> = { success: boolean; data: T };
 
 export const api = {
   auth: {

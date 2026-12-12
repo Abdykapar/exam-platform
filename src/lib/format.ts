@@ -27,3 +27,32 @@ export function fileSafe(name: string) {
 
 /** Levels the exams API can filter by (?difficulty=). Shared by the home search and the catalogue. */
 export const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"] as const;
+
+/** Schools are in Kyrgyzstan: their public pages show dates and times there, whoever renders them. */
+export const SCHOOL_TIME_ZONE = "Asia/Bishkek";
+
+/** "12 Dec 2026" in the school's time zone and the page's language. */
+export function formatSchoolDate(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { timeZone: SCHOOL_TIME_ZONE, day: "numeric", month: "long", year: "numeric" })
+    .format(new Date(iso));
+}
+
+/** When an event happens: "12 Dec 2026, 10:00 – 12:00", or only dates for all-day events. */
+export function formatEventWhen(ev: { startsAt: string; endsAt: string | null; allDay: boolean }, locale: string) {
+  const fmt = new Intl.DateTimeFormat(locale, {
+    timeZone: SCHOOL_TIME_ZONE,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    ...(ev.allDay ? {} : { hour: "2-digit", minute: "2-digit" }),
+  });
+  const start = new Date(ev.startsAt);
+  return ev.endsAt ? fmt.formatRange(start, new Date(ev.endsAt)) : fmt.format(start);
+}
+
+/** Day and short month for a calendar badge, e.g. { day: "12", month: "Dec" }. */
+export function eventBadge(iso: string, locale: string) {
+  const d = new Date(iso);
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: SCHOOL_TIME_ZONE, ...o }).format(d);
+  return { day: part({ day: "numeric" }), month: part({ month: "short" }).replace(".", "") };
+}

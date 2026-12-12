@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { getPublicSchool, isNotFound, mainOrigin } from "@/lib/server-api";
+import { getPublicSchool, getSiteOverview, isNotFound, mainOrigin } from "@/lib/server-api";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 import SchoolLogo from "@/components/school/SchoolLogo";
 
@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /** A school's public site, served at <subdomain>.bilim.biz (see src/proxy.ts). */
 export default async function SchoolLayout({ children, params }: Params & { children: ReactNode }) {
-  const r = await getPublicSchool((await params).subdomain);
+  const { subdomain } = await params;
+  const [r, overview] = await Promise.all([getPublicSchool(subdomain), getSiteOverview(subdomain)]);
   if (isNotFound(r)) notFound();
   const t = await getTranslations("school");
   const main = await mainOrigin();
@@ -37,11 +38,17 @@ export default async function SchoolLayout({ children, params }: Params & { chil
   }
 
   const { school } = r.data;
+  // Sections without content stay out of the menu
+  const has = overview.ok ? overview.data.sections : { news: false, events: false, gallery: false, staff: false };
   const nav = [
-    { href: "/", label: t("home") },
-    { href: "/exams", label: t("exams") },
-    { href: "/contact", label: t("contact") },
-  ];
+    { href: "/", label: t("home"), show: true },
+    { href: "/news", label: t("news"), show: has.news },
+    { href: "/events", label: t("events"), show: has.events },
+    { href: "/exams", label: t("exams"), show: true },
+    { href: "/gallery", label: t("gallery"), show: has.gallery },
+    { href: "/staff", label: t("staff"), show: has.staff },
+    { href: "/contact", label: t("contact"), show: true },
+  ].filter(n => n.show);
   return (
     <div className="min-h-screen flex flex-col bg-ink-50" style={{ "--school": school.primaryColor } as React.CSSProperties}>
       <header className="bg-white border-b border-ink-200">

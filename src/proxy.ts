@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { mainHost, subdomainOfHost } from "@/lib/site";
 
 /** Pages a school's site has; every other path on a school host belongs to the main site. */
-const SCHOOL_PATH = /^\/(exams|contact)?\/?$/;
+const SCHOOL_PATH = /^\/(?:(?:exams|contact|news|events|gallery|staff)\/?|news\/[a-z0-9-]{1,80}\/?|gallery\/[0-9a-f]{24}\/?)?$/;
 const SUBDOMAIN = /^[a-z0-9-]{1,63}$/;
 
 /**
