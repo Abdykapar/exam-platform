@@ -41,7 +41,6 @@ export default function HomePage() {
   const [exams, setExams] = useState<Load<Exam[]>>({ status: "loading" });
   const [search, setSearch] = useState("");
   const [difficulty, setDifficulty] = useState("");
-  const [certId, setCertId] = useState("");
 
   const loadCats = useCallback(() => {
     api.categories.list()
@@ -66,11 +65,6 @@ export default function HomePage() {
     if (search.trim()) q.set("search", search.trim());
     if (difficulty) q.set("difficulty", difficulty);
     router.push(`/exams${q.size ? `?${q}` : ""}`);
-  };
-
-  const onVerify = (e: FormEvent) => {
-    e.preventDefault();
-    router.push(`/verify${certId.trim() ? `?id=${encodeURIComponent(certId.trim().toUpperCase())}` : ""}`);
   };
 
   // Popular chips link to a matching category when one exists, otherwise to a title search
@@ -232,25 +226,6 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Verify strip */}
-      <section className="px-4 sm:px-8 pb-20">
-        <div className="max-w-[1216px] mx-auto bg-brand-600 text-white rounded-3xl p-6 sm:p-10 flex flex-wrap gap-6 items-center justify-between">
-          <div className="flex-[1_1_300px]">
-            <h2 className="mb-1.5 text-[26px] sm:text-[28px] font-extrabold tracking-tight">{t("verifyTitle")}</h2>
-            <p className="text-base text-[#D4EFE7]">{t("verifyLead")}</p>
-          </div>
-          <form onSubmit={onVerify} className="flex-[1_1_300px] flex flex-wrap gap-2.5">
-            <label className="flex-[1_1_220px]"><span className="sr-only-b">{t("verifyLabel")}</span>
-              <input type="text" value={certId} onChange={e => setCertId(e.target.value)} placeholder={t("verifyPlaceholder")}
-                className="w-full min-h-[52px] px-4 rounded-xl border-0 bg-white font-semibold text-[15px] text-ink-900 placeholder:text-ink-400 outline-none focus:ring-2 focus:ring-white/60" />
-            </label>
-            <button type="submit" className="flex-[1_0_auto] sm:flex-none inline-flex items-center justify-center min-h-[52px] px-6 rounded-xl bg-ink-900 text-white font-bold text-[15px] hover:bg-ink-800 cursor-pointer">
-              {t("verifyButton")}
-            </button>
-          </form>
         </div>
       </section>
 

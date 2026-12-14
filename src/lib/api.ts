@@ -243,14 +243,6 @@ export const api = {
     },
   },
 
-  certificates: {
-    /**
-     * TODO(backend): no such endpoint yet, so every lookup currently answers 404 ("not found").
-     * Expected: GET /api/certificates/:id (public, no auth) → 200 { data: { certificate: Certificate } },
-     * or 404 when no certificate has that id. Ids look like BLM-2026-048213.
-     */
-    verify: (id: string) => request<Res<{ certificate: Certificate }>>(`/certificates/${encodeURIComponent(id)}`),
-  },
 
   schools: {
     checkSubdomain: (name: string) =>
@@ -584,7 +576,6 @@ export interface Attempt {
   submittedAt?: string;
   timeTakenSeconds: number;
   status: AttemptStatus;
-  certificateIssued?: boolean;
   violationCount?: number;
 }
 
@@ -637,23 +628,10 @@ export interface ReviewQuestion {
   isFlagged: boolean;
 }
 
-/** A passed attempt's public certificate record (see api.certificates.verify). */
-export interface Certificate {
-  id: string;
-  holderName: string;
-  examTitle: string;
-  score: number;
-  correctCount: number;
-  totalQuestions: number;
-  issuedAt: string;
-  /** Who set the exam, e.g. "Marat Bekov". */
-  issuer: string;
-}
-
 export interface DashboardStats {
   examsTaken: number;
   avgScore: number;
-  certificates: number;
+  passed: number;
   studyHours: number;
 }
 

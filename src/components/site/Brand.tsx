@@ -59,7 +59,7 @@ export function SiteFooter() {
           <div className="mb-3.5"><Logo inverse size="sm" /></div>
           <p className="text-sm leading-relaxed">{t("tagline")}</p>
         </div>
-        {col(t("students"), [[t("catalogue"), "/exams"], [t("myExams"), "/dashboard"], [t("verify"), "/verify"]])}
+        {col(t("students"), [[t("catalogue"), "/exams"], [t("myExams"), "/dashboard"]])}
         {col(t("teachers"), [[t("create"), "/admin/exams/new"], [t("paper"), "/admin/offline"], [t("schools"), "/#teachers"]])}
         {col(t("company"), [[t("how"), "/#how"], [t("privacy"), "/privacy"], [t("terms"), "/terms"], [t("contact"), "/contact"]])}
       </div>

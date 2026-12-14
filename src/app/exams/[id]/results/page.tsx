@@ -12,8 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import { formatDateTime, formatDuration, OPTION_LETTERS } from "@/lib/format";
 
 /*
- * TODO(backend): the design also has a "Get certificate" button (needs certificates, see /verify)
- * and "Score by topic" bars (needs a topic on each question and per-topic totals in the result).
+ * TODO(backend): the design also has "Score by topic" bars (needs a topic on each question and per-topic totals in the result).
  */
 
 function chosen(q: ReviewQuestion) {

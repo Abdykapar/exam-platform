@@ -21,7 +21,6 @@ export default function Navbar() {
     { href: "/exams", label: t("exams") },
     { href: "/#how", label: t("how") },
     { href: "/#teachers", label: t("teachers") },
-    { href: "/verify", label: t("verify") },
   ];
   const isActive = (href: string) => !href.includes("#") && pathname.startsWith(href);
 

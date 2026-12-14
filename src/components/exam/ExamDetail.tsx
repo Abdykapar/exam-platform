@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import { formatDateTime } from "@/lib/format";
 
 /*
- * TODO(backend): the design's detail page also has a "Languages" and a "Certificate" fact tile,
+ * TODO(backend): the design's detail page also has a "Languages" fact tile,
  * an exam-language select, topic rows with question counts and a sample question. Exams carry
  * only free-text tags (shown under "What's covered") and none of the other data yet.
  */

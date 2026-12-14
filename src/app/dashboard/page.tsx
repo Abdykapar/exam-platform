@@ -13,8 +13,8 @@ import { ErrorState, useFriendlyError } from "@/components/site/States";
 import { formatDate, formatDuration } from "@/lib/format";
 
 /*
- * TODO(backend): the design's sidebar also has "Certificates" and "Settings", and the page has
- * "Assigned to you" cards with due dates. There are no certificate, profile-settings or
+ * TODO(backend): the design's sidebar also has "Settings", and the page has
+ * "Assigned to you" cards with due dates. There are no profile-settings or
  * assignment (group → exam) endpoints yet, so those are left out rather than shown empty.
  */
 
@@ -127,7 +127,7 @@ export default function DashboardPage() {
               {[
                 [t("examsTaken"), stats ? `${stats.examsTaken}` : "–"],
                 [t("avgScore"), stats ? `${stats.avgScore}%` : "–"],
-                [t("passed"), stats ? `${stats.certificates}` : "–"],
+                [t("passed"), stats ? `${stats.passed}` : "–"],
                 [t("timeSpent"), stats ? t("hours", { count: stats.studyHours }) : "–"],
               ].map(([k, v]) => (
                 <div key={k} className="stat"><div className="text-[13px] font-bold text-ink-600">{k}</div><div className="text-[26px] sm:text-[28px] font-extrabold">{v}</div></div>
