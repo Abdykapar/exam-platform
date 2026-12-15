@@ -105,10 +105,13 @@ export const api = {
     forgotPassword: (email: string) => request<Res<{ sent: boolean }>>("/auth/password/forgot", json("POST", { email })),
     resetPassword: (body: { email: string; code: string; password: string }) =>
       request<Res<{ user: User }> & { token: string }>("/auth/password/reset", json("POST", body)),
-    getMe: () => request<Res<{ user: User }>>("/auth/me"),
+    getMe: () => request<Res<{ user: User; account: SignInMethods }>>("/auth/me"),
 
     updateProfile: (body: Partial<Pick<User, "firstName" | "lastName" | "bio" | "avatar">>) =>
       request<Res<{ user: User }>>("/auth/me", json("PATCH", body)),
+    /** currentPassword is required once the account has a password; Google-only accounts set their first without it. */
+    changePassword: (body: { currentPassword?: string; newPassword: string }) =>
+      request<Res<{ user: User; account: SignInMethods }>>("/auth/password/change", json("POST", body)),
   },
 
   categories: {
@@ -346,6 +349,12 @@ export interface User {
   /** Id of the school they are an active member of. */
   school?: string | null;
   createdAt: string;
+}
+
+/** How a user can sign in (from /auth/me). */
+export interface SignInMethods {
+  hasPassword: boolean;
+  google: boolean;
 }
 
 export interface RegisterInput {
