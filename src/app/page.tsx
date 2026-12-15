@@ -10,6 +10,7 @@ import {
 import Navbar from "@/components/Navbar";
 import { SiteFooter } from "@/components/site/Brand";
 import { ExamCard, ExamCardSkeleton } from "@/components/site/ExamCard";
+import ExamCodeForm from "@/components/site/ExamCodeForm";
 import { EmptyState, ErrorState, useFriendlyError } from "@/components/site/States";
 import { api, type Category, type Exam } from "@/lib/api";
 import { DIFFICULTIES } from "@/lib/format";
@@ -111,6 +112,7 @@ export default function HomePage() {
             <span className="text-sm font-semibold text-ink-600 mr-1">{t("popular")}</span>
             {CHIPS.map(k => <Link key={k} className="chip" href={chipHref(t(`chips.${k}`))}>{t(`chips.${k}`)}</Link>)}
           </div>
+          <ExamCodeForm className="mt-8" />
         </div>
       </section>
 

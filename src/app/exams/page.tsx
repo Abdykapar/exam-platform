@@ -5,6 +5,7 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { MiniFooter, PageHead } from "@/components/site/Brand";
 import { ExamCard, ExamCardSkeleton } from "@/components/site/ExamCard";
+import ExamCodeForm from "@/components/site/ExamCodeForm";
 import { EmptyState, ErrorState, useFriendlyError } from "@/components/site/States";
 import { api, type Category, type Exam } from "@/lib/api";
 import { DIFFICULTIES } from "@/lib/format";
@@ -107,6 +108,7 @@ export default function ExamsPage({ searchParams }: { searchParams: Promise<Para
             </label>
           </form>
         </div>
+        <ExamCodeForm className="mt-5" />
       </PageHead>
 
       <section className="flex-1">

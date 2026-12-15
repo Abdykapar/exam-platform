@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { api, type Attempt, type DashboardStats, type RecentAttempt } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import Sidebar from "@/components/dashboard/Sidebar";
+import ExamCodeForm from "@/components/site/ExamCodeForm";
 import { ErrorState, useFriendlyError } from "@/components/site/States";
 import { formatDate, formatDuration } from "@/lib/format";
 
@@ -70,6 +71,8 @@ export default function DashboardPage() {
           </div>
           <Link href="/exams" className="btn-primary">{t("findExam")}</Link>
         </div>
+
+        <ExamCodeForm className="card rounded-[20px] p-5" />
 
         <SchoolCard />
 

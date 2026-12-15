@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { Check, ChevronLeft, Copy, ExternalLink, Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import { Check, ChevronLeft, Copy, ExternalLink, Eye, EyeOff, KeyRound, Loader2, Lock, RefreshCw } from "lucide-react";
 import { api, type InstructorExam } from "@/lib/api";
 import ExamForm, { toExamInput } from "@/components/admin/ExamForm";
 import QuestionsPanel from "@/components/admin/QuestionsPanel";
 import AttemptsPanel from "@/components/admin/AttemptsPanel";
 import ResultsPanel from "@/components/admin/ResultsPanel";
+import { copyText } from "@/lib/clipboard";
+import { formatExamCode } from "@/lib/format";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, StatusBadge } from "@/components/admin/ui";
 
 type Tab = "details" | "questions" | "results" | "attempts";
@@ -25,7 +27,8 @@ export default function EditExamPage({
   const [exam, setExam] = useState<InstructorExam | null>(null);
   const [error, setError] = useState("");
   const [publishing, setPublishing] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "link" | "code">("");
+  const [renewing, setRenewing] = useState(false);
 
   useEffect(() => {
     api.instructor.exams.get(id)
@@ -59,33 +62,26 @@ export default function EditExamPage({
 
   const noQuestions = exam.questions.length === 0;
 
-  const copyLink = async () => {
-    const link = `${window.location.origin}/exams/${exam._id}`;
-    let ok = false;
-    try {
-      // Only available on HTTPS or localhost
-      await navigator.clipboard.writeText(link);
-      ok = true;
-    } catch {
-      // Plain HTTP: fall back to the legacy copy command
-      const ta = document.createElement("textarea");
-      ta.value = link;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        ok = document.execCommand("copy");
-      } catch {
-        ok = false;
-      }
-      ta.remove();
-    }
-    if (ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  const copy = async (what: "link" | "code", text: string) => {
+    if (await copyText(text)) {
+      setCopied(what);
+      setTimeout(() => setCopied(""), 2000);
     } else {
-      window.prompt("Copy this link:", link);
+      window.prompt(what === "link" ? "Copy this link:" : "Copy this code:", text);
+    }
+  };
+
+  const renewCode = async () => {
+    if (!window.confirm("Make a new code? The current code will stop working.")) return;
+    setRenewing(true);
+    setError("");
+    try {
+      const res = await api.exams.newCode(exam._id);
+      setExam({ ...exam, code: res.data.code });
+    } catch (err) {
+      setError(errMsg(err, "Failed to make a new code"));
+    } finally {
+      setRenewing(false);
     }
   };
 
@@ -100,7 +96,7 @@ export default function EditExamPage({
             <span className="text-4xl">{exam.emoji}</span>
             <div className="min-w-0">
               <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900 truncate">{exam.title}</h1>
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                 <StatusBadge published={exam.isPublished} />
                 {exam.isPublished && (
                   <Link href={`/exams/${exam._id}`} target="_blank" className="inline-flex items-center gap-1 text-xs text-brand-600 font-semibold hover:underline">
@@ -108,9 +104,23 @@ export default function EditExamPage({
                   </Link>
                 )}
                 {exam.isPublished && (
-                  <button onClick={copyLink} className="inline-flex items-center gap-1 text-xs text-brand-600 font-semibold hover:underline">
-                    {copied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy link</>}
+                  <button onClick={() => copy("link", `${window.location.origin}/exams/${exam._id}`)} className="inline-flex items-center gap-1 text-xs text-brand-600 font-semibold hover:underline">
+                    {copied === "link" ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy link</>}
                   </button>
+                )}
+                {exam.code && (
+                  <span className="inline-flex items-center gap-1 text-xs text-ink-600"
+                    title={exam.isPublished ? "Students can type this code to find the exam" : "The code works once the exam is published"}>
+                    <KeyRound size={12} /> Code: <code className="font-semibold text-ink-900 tracking-wide">{formatExamCode(exam.code)}</code>
+                    <button onClick={() => copy("code", formatExamCode(exam.code!))} aria-label="Copy code"
+                      className="inline-flex items-center gap-0.5 text-brand-600 font-semibold hover:underline ml-0.5">
+                      {copied === "code" ? <><Check size={12} /> Copied</> : <Copy size={12} />}
+                    </button>
+                    <button onClick={renewCode} disabled={renewing} aria-label="Make a new code" title="Make a new code"
+                      className="inline-flex items-center text-brand-600 hover:text-brand-700 disabled:opacity-50 ml-0.5">
+                      <RefreshCw size={12} className={renewing ? "animate-spin" : ""} />
+                    </button>
+                  </span>
                 )}
                 {exam.accessPassword && (
                   <span className="inline-flex items-center gap-1 text-xs text-ink-600" title="Students need this password to join">

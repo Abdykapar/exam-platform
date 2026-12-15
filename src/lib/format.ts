@@ -68,3 +68,8 @@ export function formatSchoolDateTime(iso: string, locale: string) {
 export function formatSchoolDayMonth(iso: string, locale: string) {
   return new Intl.DateTimeFormat(locale, { timeZone: SCHOOL_TIME_ZONE, day: "numeric", month: "short" }).format(new Date(iso));
 }
+
+/** An exam code as people read it: K7M2QX → K7M-2QX. */
+export function formatExamCode(code: string) {
+  return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code;
+}

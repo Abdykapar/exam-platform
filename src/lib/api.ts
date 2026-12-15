@@ -130,6 +130,11 @@ export const api = {
       return request<Res<{ exams: Exam[]; total: number; pages: number; page: number }>>(`/exams${q ? `?${q}` : ""}`);
     },
     get: (id: string) => request<Res<{ exam: Exam }>>(`/exams/${id}`),
+    /** A published exam by the short code a teacher shared (case and dash don't matter). */
+    byCode: (code: string) =>
+      request<Res<{ exam: { _id: string; title: string; requiresPassword: boolean } }>>(`/exams/by-code/${encodeURIComponent(code)}`),
+    /** A new code for the exam; the old one stops working. */
+    newCode: (id: string) => request<Res<{ code: string }>>(`/exams/${id}/code`, json("POST")),
     start: (examId: string, password?: string) =>
       request<Res<TakingView>>(`/exams/${examId}/start`, json("POST", password ? { password } : {})),
     /** Guests: enter a password-protected exam with a name. Returns a token valid for this exam only. */
@@ -383,6 +388,8 @@ export type CategoryInput = Pick<Category, "name" | "description" | "emoji">;
 export interface Exam {
   _id: string;
   title: string;
+  /** Short code students can type to find the exam, stored without the dash (K7M2QX). */
+  code?: string;
   description: string;
   category: Category | string;
   difficulty: Difficulty;

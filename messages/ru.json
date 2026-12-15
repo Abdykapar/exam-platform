@@ -604,5 +604,14 @@
     "passwordSet": "Your password is set. You can now also sign in with your email.",
     "guest": "You joined an exam by link as a guest, so there is no password to change.",
     "forgot": "Forgot your current password?"
+  },
+  "examCode": {
+    "label": "Have an exam code?",
+    "hint": "Type the code your teacher gave you, or paste the exam link.",
+    "placeholder": "e.g. K7M-2QX",
+    "go": "Open",
+    "invalid": "Codes have 6 letters and numbers, like K7M-2QX.",
+    "notFound": "No exam with this code. Check it with your teacher.",
+    "tooMany": "Too many tries. Wait a minute and try again."
   }
 }
