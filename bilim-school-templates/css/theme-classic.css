@@ -1,0 +1,47 @@
+.th-classic .t-topbar{height:4px;background:var(--accent)}
+.th-classic .t-header{border-bottom:1px solid #E4ECEA;background:#fff}
+.th-classic .t-hin{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.t-brand{display:flex;align-items:center;gap:12px;text-decoration:none;min-width:0}
+.t-logo{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.t-brandtext{display:flex;flex-direction:column;min-width:0}
+.t-name{font-weight:800;line-height:1.2}
+.t-city{font-size:13px;font-weight:600}
+.th-classic .t-logo{border-radius:12px;background:var(--tint);color:var(--strong)}
+.th-classic .t-name{font-size:17px}.th-classic .t-city{color:#3E5650}
+.th-classic .t-navl{position:relative;display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:#3E5650;text-decoration:none}
+.th-classic .t-navl.is-on{color:#0B1F1A;box-shadow:inset 0 -3px 0 var(--accent)}
+.th-classic .t-btn{border-radius:12px}
+.th-classic .t-btn-primary{background:var(--strong);color:#fff}
+.th-classic .t-btn-ghost,.th-classic .t-login{background:#fff;color:#0B1F1A;border:1px solid #D5E3DF}
+.th-classic .t-menubtn{border-radius:12px;border:1px solid #D5E3DF;background:#fff;color:#0B1F1A}
+.th-classic .t-mlink{color:#0B1F1A;border-bottom:1px solid #E4ECEA}
+.th-classic .t-hero{background:linear-gradient(180deg,var(--tint) 0%,#fff 100%)}
+.th-classic .t-heroin{padding-top:64px;padding-bottom:72px;display:flex;flex-wrap:wrap;gap:48px;align-items:center}
+.th-classic .t-chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;background:#fff;border:1px solid #E4ECEA;padding:6px 12px;border-radius:9999px}
+.th-classic .t-dot{width:8px;height:8px;border-radius:9999px;background:var(--accent)}
+.th-classic .t-h1{font-size:56px;line-height:1.05;font-weight:800;letter-spacing:-.03em;margin:20px 0 16px}
+.th-classic .t-lead{font-size:18px;line-height:1.6;color:#3E5650;margin:0 0 28px;max-width:520px}
+.th-classic .t-stats{display:flex;flex-wrap:wrap;gap:32px;margin-top:32px}
+.th-classic .t-statn{font-size:26px;font-weight:800}.th-classic .t-statk{font-size:13px;font-weight:600;color:#3E5650}
+.th-classic .t-heroimg{width:100%;aspect-ratio:4/3;border-radius:24px;background:#E4ECEA;color:#3E5650}
+.th-classic .t-phead{background:linear-gradient(180deg,var(--tint) 0%,#fff 100%);border-bottom:1px solid #E4ECEA}
+.th-classic .t-phead .t-h1{font-size:46px;margin:0 0 10px}
+.th-classic .t-h2{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.th-classic .t-link{color:var(--strong)}
+.th-classic .t-card{background:#fff;border:1px solid #E4ECEA;border-radius:20px;color:#0B1F1A}
+.th-classic .t-cover,.th-classic .t-photo{background:#E4ECEA;color:#3E5650}
+.th-classic .t-photo{border-radius:16px}
+.th-classic .t-meta,.th-classic .t-text,.th-classic .t-facts{color:#3E5650}
+.th-classic .t-event{background:#fff;border:1px solid #E4ECEA;border-radius:20px}
+.th-classic .t-date{background:var(--tint);color:var(--strong);border-radius:14px}
+.th-classic .t-loc{color:var(--strong)}
+.th-classic .t-pill{border-radius:9999px;background:var(--tint);color:var(--strong)}
+.th-classic .t-pill-free{background:#EEF3F1;color:#0B1F1A}
+.th-classic .t-label{color:#3E5650}
+.th-classic .t-pg{border-radius:12px;border:1px solid #D5E3DF;background:#fff;color:#0B1F1A}.th-classic .t-pg.is-on{background:#0B1F1A;color:#fff;border-color:#0B1F1A}
+.th-classic .t-back{color:var(--strong)}
+.th-classic .t-artcover{border-radius:24px;background:#E4ECEA;color:#3E5650}
+.th-classic .t-foot{background:#0B1F1A;color:#B5C7C2;margin-top:96px}
+.th-classic .t-footin{padding-top:44px;padding-bottom:32px;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center}
+.th-classic .t-foot nav{display:flex;flex-wrap:wrap;gap:6px 22px}.th-classic .t-foot nav a{color:#B5C7C2;text-decoration:none;min-height:36px;display:inline-flex;align-items:center;font-size:14px}
+.th-classic .t-foot .t-name{color:#fff;font-size:17px}.th-classic .t-copy{font-size:13px}
