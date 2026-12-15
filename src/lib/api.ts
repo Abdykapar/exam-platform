@@ -790,6 +790,10 @@ export interface ImageRef {
 
 export type SchoolImageField = "logo" | "cover";
 
+/** The look of a school's public site. Every template shows the same pages. */
+export const SCHOOL_TEMPLATES = ["classic", "smart", "prestige", "playful"] as const;
+export type SchoolTemplate = (typeof SCHOOL_TEMPLATES)[number];
+
 /** A school's public profile. */
 export interface School {
   _id: string;
@@ -807,6 +811,8 @@ export interface School {
   logo?: ImageRef | null;
   cover?: ImageRef | null;
   primaryColor: string;
+  /** Missing on schools saved before templates existed: they use "classic". */
+  template?: SchoolTemplate;
   createdAt: string;
   /** e.g. https://lyceum12.bilim.biz (on /schools/me). */
   url?: string;
@@ -821,7 +827,7 @@ export interface SchoolInput {
 }
 
 export type SchoolUpdate = Partial<
-  Pick<School, "name" | "description" | "city" | "address" | "phone" | "email" | "socials" | "emoji" | "primaryColor">
+  Pick<School, "name" | "description" | "city" | "address" | "phone" | "email" | "socials" | "emoji" | "primaryColor" | "template">
 >;
 
 export interface SubdomainCheck {

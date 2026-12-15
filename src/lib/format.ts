@@ -56,3 +56,15 @@ export function eventBadge(iso: string, locale: string) {
   const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: SCHOOL_TIME_ZONE, ...o }).format(d);
   return { day: part({ day: "numeric" }), month: part({ month: "short" }).replace(".", "") };
 }
+
+/** "12 Dec 2026, 09:30" in the school's time zone and the page's language. */
+export function formatSchoolDateTime(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: SCHOOL_TIME_ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** "12 Dec" in the school's time zone and the page's language. */
+export function formatSchoolDayMonth(iso: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { timeZone: SCHOOL_TIME_ZONE, day: "numeric", month: "short" }).format(new Date(iso));
+}

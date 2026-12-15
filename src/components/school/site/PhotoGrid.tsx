@@ -38,17 +38,14 @@ export default function PhotoGrid({ photos }: { photos: AlbumPhoto[] }) {
 
   return (
     <>
-      <ul className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="t-photos">
         {photos.map((p, i) => (
-          <li key={p._id}>
-            <button type="button" className="block w-full rounded-xl overflow-hidden bg-ink-100 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2"
-              aria-label={p.caption || t("openPhoto", { n: i + 1 })}
-              onClick={e => { opener.current = e.currentTarget; setOpen(i); }}>
-              <img src={p.image.smallUrl} alt="" loading="lazy" className="w-full aspect-square object-cover hover:scale-[1.03] transition-transform" />
-            </button>
-          </li>
+          <button key={p._id} type="button" className="t-photo" aria-label={p.caption || t("openPhoto", { n: i + 1 })}
+            onClick={e => { opener.current = e.currentTarget; setOpen(i); }}>
+            <img src={p.image.smallUrl} alt="" loading="lazy" width={p.image.width} height={p.image.height} />
+          </button>
         ))}
-      </ul>
+      </div>
 
       {current && open !== null && (
         <div role="dialog" aria-modal="true" aria-label={t("photoOf", { n: open + 1, total: photos.length })}

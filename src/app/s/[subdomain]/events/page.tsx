@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getSiteEvents, pageParam } from "@/lib/server-api";
+import { siteTemplate } from "@/components/school/site/templates";
+import SectionHead from "@/components/school/site/SectionHead";
 import EventItem from "@/components/school/site/EventItem";
 import Pager from "@/components/school/site/Pager";
 
@@ -11,25 +13,25 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SchoolEvents({ params, searchParams }: Props) {
-  const r = await getSiteEvents((await params).subdomain, pageParam((await searchParams).page));
+  const { subdomain } = await params;
+  const [r, T] = await Promise.all([getSiteEvents(subdomain, pageParam((await searchParams).page)), siteTemplate(subdomain)]);
   if (!r.ok) return null;
   const [t, locale] = await Promise.all([getTranslations("school"), getLocale()]);
   const { upcoming, past, page, pages } = r.data;
+  // Upcoming events on the first page; later pages only go further back in the past
+  const showUpcoming = page === 1 && upcoming.length > 0;
   return (
     <>
-      <section className="flex flex-col gap-4">
-        <div>
-          <h1 className="text-[28px] font-extrabold tracking-tight">{t("events")}</h1>
-          <p className="text-sm text-ink-600 mt-1">{t("eventsLead")}</p>
-        </div>
-        {page === 1 && (upcoming.length
-          ? <div className="flex flex-col gap-3">{upcoming.map(e => <EventItem key={e._id} event={e} locale={locale} />)}</div>
-          : <p className="card p-6 text-sm text-ink-600">{t("noUpcoming")}</p>)}
-      </section>
+      <T.PageHeader title={t("events")} lead={t("eventsLead")} />
+      {showUpcoming && (
+        <section className="t-sec t-wrap t-first">
+          <div className="t-events">{upcoming.map(e => <EventItem key={e._id} event={e} locale={locale} />)}</div>
+        </section>
+      )}
       {past.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-extrabold">{t("pastEvents")}</h2>
-          <div className="flex flex-col gap-3">{past.map(e => <EventItem key={e._id} event={e} locale={locale} past />)}</div>
+        <section className={showUpcoming ? "t-sec t-wrap" : "t-sec t-wrap t-first"}>
+          <SectionHead title={t("pastEvents")} />
+          <div className="t-events">{past.map(e => <EventItem key={e._id} event={e} locale={locale} past />)}</div>
           <Pager page={page} pages={pages} path="/events" />
         </section>
       )}

@@ -4,6 +4,8 @@ import { Check, Loader2 } from "lucide-react";
 import { api, type School, type SchoolUpdate } from "@/lib/api";
 import { btnPrimary, ErrorBanner, errMsg, Field, inputCls } from "@/components/admin/ui";
 import ImagesSection from "./ImagesSection";
+import TemplatePicker from "./TemplatePicker";
+import { templateOf } from "@/components/school/site/theme";
 
 const SOCIALS = [
   ["website", "Website", "lyceum12.kg"],
@@ -24,6 +26,7 @@ export default function ProfileTab({ school, onSaved }: { school: School; onSave
     socials: { ...school.socials },
     emoji: school.emoji,
     primaryColor: school.primaryColor,
+    template: templateOf(school),
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -66,6 +69,7 @@ export default function ProfileTab({ school, onSaved }: { school: School; onSave
               onChange={e => set("primaryColor", e.target.value)} />
           </Field>
         </div>
+        <TemplatePicker value={form.template} color={form.primaryColor} onChange={v => set("template", v)} />
         <Field label="About the school" hint="Shown on the home page of your school's site.">
           <textarea className={`${inputCls} min-h-32`} value={form.description} onChange={e => set("description", e.target.value)} maxLength={2000} />
         </Field>

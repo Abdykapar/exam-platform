@@ -1,0 +1,95 @@
+/* Shared layout of the school site templates (bilim-school-templates/css/base.css).
+   Ported from the design handoff; this copy is the one the app uses. */
+@layer components {
+.t *{box-sizing:border-box}
+.t a{color:inherit}
+.t-wrap{max-width:1200px;margin-left:auto;margin-right:auto;padding-left:32px;padding-right:32px}
+.t-sec{padding-top:80px}
+.t-sec.t-first{padding-top:40px}
+.t-sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:24px}
+.t-h2{margin:0}
+.t-link{font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.t-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.t-card{display:flex;flex-direction:column;overflow:hidden;text-decoration:none}
+.t-cover{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;aspect-ratio:16/10;width:100%}
+.t-body{padding:18px 22px 22px}
+.t-title{margin:6px 0 8px;font-size:20px;line-height:1.3}
+.t-text{margin:0;font-size:15px;line-height:1.6}
+.t-meta{font-size:14px;font-weight:600}
+.t-events{display:grid;gap:14px}
+.t-event{display:flex;gap:20px;align-items:flex-start;padding:20px 22px}
+.t-date{flex:none;width:72px;padding:10px 0;display:flex;flex-direction:column;align-items:center;line-height:1}
+.t-day{font-size:30px;font-weight:800}
+.t-mon{font-size:12px;font-weight:800;letter-spacing:.1em;margin-top:4px}
+.t-evbody .t-title{margin-top:0}
+.t-loc{font-size:14px;font-weight:700;margin-top:4px}
+.t-evbody .t-text{margin-top:8px}
+.t-exam{padding:22px;gap:10px}
+.t-exam .t-title{margin:4px 0 0}
+.t-pills{display:flex;flex-wrap:wrap;gap:8px}
+.t-pill{font-size:12px;font-weight:700;padding:4px 10px}
+.t-facts{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;font-weight:600}
+.t-exam .t-btn{margin-top:auto;align-self:flex-start}
+.t-coverwrap{position:relative}
+.t-count{position:absolute;right:12px;bottom:12px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:9999px;background:rgba(0,0,0,.7);color:#fff}
+.t-contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.t-ci{padding:26px 28px}
+.t-label{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.t-value{font-size:24px;font-weight:700;margin-top:8px}
+.t-actions{margin-top:24px}
+.t-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;font-weight:700;font-size:15px;text-decoration:none;border:0;font-family:inherit;cursor:pointer}
+.t-pager{display:flex;justify-content:center;gap:8px;margin-top:36px}
+.t-pg{min-width:44px;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none}
+.t-article{max-width:860px;padding-top:40px}
+.t-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}
+.t-arth1{margin:14px 0 12px}
+.t-artcover{margin-top:28px;aspect-ratio:16/8}
+.t-prose{font-size:18px;line-height:1.75;margin-top:28px}
+.t-prose p{margin:0 0 18px}
+.t-albumpage{padding-top:40px}
+.t-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:28px}
+.t-photo{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.t-mob{display:none}
+.t-menubtn{min-height:44px;min-width:64px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer;align-items:center;justify-content:center}
+.t-mnav{display:grid;gap:4px;padding:8px 16px 20px}
+.t-mlink{display:flex;align-items:center;min-height:48px;font-size:17px;font-weight:700;text-decoration:none}
+.t-mnav .t-btn{margin-top:10px}
+.t-btn:focus-visible,.t-menubtn:focus-visible,.t-card:focus-visible,.t-link:focus-visible{outline:3px solid var(--strong);outline-offset:3px}
+@media (max-width:960px){.t-desk{display:none !important}.t-mob{display:inline-flex}.t-wrap{padding-left:16px;padding-right:16px}.t-sec{padding-top:56px}.t-h1{font-size:38px !important}.t-h2{font-size:28px !important}.t-event{gap:14px;padding:16px}.t-date{width:58px}.t-value{font-size:20px}.t-photos{grid-template-columns:repeat(2,1fr)}}
+
+/* --- additions for real content (not in the handoff files) --- */
+/* Browser defaults the design relies on; Tailwind preflight changes them (weights, line height 1.5) */
+.t :where(h1,h2,h3){font-weight:700}
+.t{min-height:100vh;display:flex;flex-direction:column;line-height:normal}
+.t-main{flex:1 0 auto}
+.t img{max-width:100%}
+img.t-cover,img.t-heroimg,img.t-artcover{display:block;object-fit:cover;height:auto}
+.t-logo{overflow:hidden}
+.t-logo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.t-photo{padding:0;border:0;overflow:hidden;cursor:zoom-in;width:100%}
+.t-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.t-event.is-past{opacity:.75}
+.t-lead{white-space:pre-line}
+.t-value{overflow-wrap:anywhere}
+.t-news .t-text,.t-exam .t-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.t-desc{margin:16px 0 0;font-size:17px;line-height:1.6;max-width:720px;white-space:pre-line}
+.t-navd{display:flex}
+.t-hact{display:flex;align-items:center;gap:10px}
+.t-lang,.t-lang select{color:inherit !important}
+.t-lang option{color:#0B1F1A}
+.t-mnav .t-lang{min-height:48px}
+.t-staff{align-items:center;text-align:center;padding:28px 22px}
+.t-avatar{width:112px;height:112px;border-radius:9999px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;background:var(--tint);color:var(--strong)}
+.t-staff .t-text{margin-top:10px;white-space:pre-line}
+.t-pg.is-gap{pointer-events:none}
+.t-prose>*+*{margin-top:1em}
+.t-prose h2{font-size:1.4em;font-weight:800;line-height:1.3;margin-top:1.4em}
+.t-prose h3{font-size:1.2em;font-weight:800;line-height:1.35;margin-top:1.2em}
+.t-prose a{color:var(--strong);text-decoration:underline;font-weight:600}
+.t-prose ul{list-style:disc;padding-left:1.5em}.t-prose ol{list-style:decimal;padding-left:1.5em}
+.t-prose li>p{margin:0}
+.t-prose blockquote{border-left:4px solid var(--accent);padding:.25em 0 .25em 1em}
+.t-prose img{height:auto;border-radius:12px}
+.t-prose hr{border:0;border-top:1px solid currentColor;opacity:.2;margin:2em 0}
+.t a:focus-visible,.t button:focus-visible,.t select:focus-visible{outline:3px solid var(--strong);outline-offset:3px}
+}

@@ -561,6 +561,21 @@
     "previous": "Previous",
     "next": "Next",
     "photoOf": "Photo {n} of {total}",
-    "openPhoto": "Open photo {n}"
+    "openPhoto": "Open photo {n}",
+    "welcome": "Welcome to<br></br><hl>{name}</hl>",
+    "seeExams": "See our exams",
+    "contactSchool": "Contact the school",
+    "statTeachers": "Teachers on Bilim",
+    "statExams": "Open exams",
+    "statEvents": "Upcoming events",
+    "statAlbums": "Photo albums",
+    "seeAll": "See all",
+    "nextEvent": "Next event · {date}",
+    "contactLead": "Write to us or come to the school office.",
+    "writeEmail": "Write an email",
+    "moreNews": "More news",
+    "menu": "Menu",
+    "pages": "Pages",
+    "footerNav": "Footer"
   }
 }

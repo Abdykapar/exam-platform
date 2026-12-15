@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getPublicSchool } from "@/lib/server-api";
-import ContactList from "@/components/school/ContactList";
+import { siteTemplate } from "@/components/school/site/templates";
+import ContactCards, { hasContacts } from "@/components/school/site/ContactCards";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("school"))("contact") };
 }
 
 export default async function SchoolContact({ params }: { params: Promise<{ subdomain: string }> }) {
-  const r = await getPublicSchool((await params).subdomain);
+  const { subdomain } = await params;
+  const [r, T] = await Promise.all([getPublicSchool(subdomain), siteTemplate(subdomain)]);
   if (!r.ok) return null;
   const t = await getTranslations("school");
+  const { school } = r.data;
   return (
-    <section className="card rounded-[20px] p-6 sm:p-8 flex flex-col gap-4">
-      <h1 className="text-[28px] font-extrabold tracking-tight">{t("contactTitle")}</h1>
-      <ContactList school={r.data.school} />
-    </section>
+    <>
+      <T.PageHeader title={t("contactTitle")} lead={t("contactLead")} />
+      {hasContacts(school) && (
+        <section className="t-sec t-wrap t-first">
+          <ContactCards school={school} />
+          {school.email && (
+            <div className="t-actions"><a className="t-btn t-btn-primary" href={`mailto:${school.email}`}>{t("writeEmail")}</a></div>
+          )}
+        </section>
+      )}
+    </>
   );
 }

@@ -1,39 +1,27 @@
-/* eslint-disable @next/next/no-img-element -- uploads are resized WebP that Caddy serves */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { getSiteAlbums } from "@/lib/server-api";
+import { siteTemplate } from "@/components/school/site/templates";
+import AlbumCard from "@/components/school/site/AlbumCard";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("school"))("gallery") };
 }
 
 export default async function SchoolGallery({ params }: { params: Promise<{ subdomain: string }> }) {
-  const r = await getSiteAlbums((await params).subdomain);
+  const { subdomain } = await params;
+  const [r, T] = await Promise.all([getSiteAlbums(subdomain), siteTemplate(subdomain)]);
   if (!r.ok) return null;
   const t = await getTranslations("school");
   const { albums } = r.data;
   return (
-    <section className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[28px] font-extrabold tracking-tight">{t("gallery")}</h1>
-        <p className="text-sm text-ink-600 mt-1">{t("galleryLead")}</p>
-      </div>
-      {albums.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {albums.map(a => (
-            <Link key={a._id} href={`/gallery/${a._id}`} className="card rounded-[20px] overflow-hidden group hover:shadow-md transition-shadow">
-              {a.cover && <img src={a.cover.smallUrl} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover bg-ink-100" />}
-              <div className="p-4">
-                <h2 className="text-lg font-extrabold group-hover:underline">{a.title}</h2>
-                <p className="text-sm font-semibold text-ink-600">{t("photos", { count: a.photoCount })}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <p className="card p-6 text-sm text-ink-600">{t("noAlbums")}</p>
+    <>
+      <T.PageHeader title={t("gallery")} lead={t("galleryLead")} />
+      {albums.length > 0 && (
+        <section className="t-sec t-wrap t-first">
+          <div className="t-grid">{albums.map(a => <AlbumCard key={a._id} album={a} />)}</div>
+        </section>
       )}
-    </section>
+    </>
   );
 }
