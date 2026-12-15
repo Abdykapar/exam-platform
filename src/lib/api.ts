@@ -608,6 +608,8 @@ export interface InstructorAttempt extends Attempt {
 export interface TakingView {
   attempt: Pick<Attempt, "_id" | "exam" | "status" | "startedAt" | "expiresAt" | "totalQuestions"> & {
     answers: Answer[];
+    /** Revision of the stored answers (see saveAnswers); missing from older servers. */
+    answersRev?: number;
     /** Snapshot taken when the attempt started; missing on older attempts. */
     proctoring?: ProctoringSettings;
     violationCount?: number;

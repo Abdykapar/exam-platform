@@ -260,7 +260,8 @@
     "confirmSubmit": "Submit",
     "submitFailed": "Submission failed, please try again",
     "nextFailed": "Could not go to the next question",
-    "startFailed": "Could not start the exam"
+    "startFailed": "Could not start the exam",
+    "savedOnDevice": "Saved on this device — sending when the connection is back"
   },
   "results": {
     "myExams": "My exams",

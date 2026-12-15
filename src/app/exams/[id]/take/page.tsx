@@ -7,20 +7,11 @@ import { LogoMark } from "@/components/site/Brand";
 import { api, ApiError, isResultView, type Answer, type ProctoringSettings, type TakingView } from "@/lib/api";
 import ExamGuard from "@/components/exam/ExamGuard";
 import { examPasswordKey } from "@/components/exam/JoinForm";
+import { Backoff, clearLocal, nextRev, pruneLocal, restoreAnswers, useAnswerSync } from "@/components/exam/answerSync";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
 import { formatDuration, OPTION_LETTERS } from "@/lib/format";
 
-type SaveState = "idle" | "saving" | "saved" | "error";
-
-const AUTOSAVE_MS = 15_000;
-
-/**
- * Number for each save, so the server can drop one that arrives after a newer one.
- * Based on the clock so it keeps growing across page reloads; never repeats.
- */
-let lastRev = 0;
-const nextRev = () => (lastRev = Math.max(Date.now(), lastRev + 1));
 const AUTO_SUBMIT_REDIRECT_MS = 2_500;
 
 const isAnswered = (a?: Answer) => !!a && (a.selectedIndex != null || (a.selectedIndexes?.length ?? 0) > 0);
@@ -39,7 +30,6 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
   /** Per-question timing: seconds left on the current question. */
   const [questionLeft, setQuestionLeft] = useState<number | null>(null);
   const [advancing, setAdvancing] = useState(false);
-  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [autoSubmitted, setAutoSubmitted] = useState(false);
@@ -55,15 +45,23 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
   const answersRef = useRef(answers);
   const startPromise = useRef<Promise<void> | null>(null);
   const advancingRef = useRef(false);
+  /** Automatic submit and Next (when time runs out) are retried with backoff, not every second. */
+  const [submitBackoff] = useState(() => new Backoff());
+  const [advanceBackoff] = useState(() => new Backoff());
 
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
 
-  /** Shows the server's state. With per-question timing, the server also decides the current question. */
-  const applyView = useCallback((v: TakingView) => {
+  /**
+   * Shows the server's state. With per-question timing, the server also decides the current question.
+   * When opening the attempt, answers this device kept but the server never got are put back (and saved).
+   */
+  const applyView = useCallback((v: TakingView, restore = false) => {
     clockOffset.current = new Date(v.serverNow).getTime() - Date.now();
-    setAnswers(Object.fromEntries(v.attempt.answers.map(a => [a.questionIndex, a])));
+    const shown = restore ? restoreAnswers(v.attempt._id, v.attempt) : { answers: v.attempt.answers, restored: false };
+    if (shown.restored) dirty.current = true;
+    setAnswers(Object.fromEntries(shown.answers.map(a => [a.questionIndex, a])));
     setView(v);
     if (v.attempt.perQuestionTiming) setCurrent(v.attempt.currentQuestion ?? 0);
   }, []);
@@ -83,7 +81,8 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
         } catch {
           // ignore
         }
-        applyView(res.data);
+        pruneLocal();
+        applyView(res.data, true);
       })
       .catch(err => {
         startPromise.current = null;
@@ -130,42 +129,49 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
 
   const submit = useCallback(async (timedOut = false) => {
     if (!attemptId || submitted.current) return;
+    if (timedOut && submitBackoff.waiting) return; // the timer calls this every second
     submitted.current = true;
     setSubmitting(true);
     try {
       await api.attempts.submit(attemptId, { answers: Object.values(answers), timedOut, rev: nextRev() });
+      clearLocal(attemptId);
       router.push(`/exams/${id}/results?attempt=${attemptId}`);
     } catch (err) {
+      submitBackoff.fail();
       submitted.current = false;
       setSubmitting(false);
       setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("submitFailed"));
     }
-  }, [attemptId, answers, id, router, t]);
+  }, [attemptId, answers, id, router, t, submitBackoff]);
 
   /**
    * Per-question timing: locks in the current answer and moves on (Next, or the
    * question's time ran out). After the last question the server finishes the attempt.
    */
-  const advance = useCallback(async () => {
+  const advance = useCallback(async (auto = false) => {
     if (!attemptId || advancingRef.current || submitted.current) return;
+    if (auto && advanceBackoff.waiting) return; // the timer calls this every second
     advancingRef.current = true;
     setAdvancing(true);
     try {
       const res = await api.attempts.next(attemptId, current, Object.values(answersRef.current));
       dirty.current = false;
+      advanceBackoff.reset();
       if (isResultView(res.data)) {
         submitted.current = true;
+        clearLocal(attemptId);
         router.push(`/exams/${id}/results?attempt=${attemptId}`);
         return;
       }
       setError("");
       applyView(res.data);
     } catch (err) {
+      advanceBackoff.fail();
       setError(err instanceof ApiError && err.status >= 400 && err.status < 500 ? err.message : t("nextFailed"));
     }
     advancingRef.current = false;
     setAdvancing(false);
-  }, [attemptId, current, id, router, applyView, t]);
+  }, [attemptId, current, id, router, applyView, t, advanceBackoff]);
 
   // Timers, driven by the server's deadlines
   useEffect(() => {
@@ -180,7 +186,7 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
         // ceil: show 0 only once the time is really up
         const qLeft = Math.max(0, Math.ceil((deadline - now) / 1000));
         setQuestionLeft(qLeft);
-        if (qLeft === 0) advance(); // retried every tick if it fails
+        if (qLeft === 0) advance(true); // retried with backoff if it fails
       } else if (left === 0) {
         submit(true);
       }
@@ -190,31 +196,13 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
     return () => clearInterval(t);
   }, [view, submit, advance]);
 
-  /** Saves unsaved answers now. Also run before each proctoring violation, so an auto-submit grades them. */
-  const flushSave = useCallback(async () => {
-    if (!attemptId || !dirty.current || submitted.current) return;
-    dirty.current = false;
-    setSaveState("saving");
-    try {
-      await api.attempts.saveAnswers(attemptId, Object.values(answersRef.current), nextRev());
-      setSaveState("saved");
-    } catch {
-      dirty.current = true;
-      setSaveState("error");
-    }
-  }, [attemptId]);
+  // The server says the attempt is over (time ran out, or submitted in another tab)
+  const onEnded = useCallback(() => {
+    if (attemptId) router.push(`/exams/${id}/results?attempt=${attemptId}`);
+  }, [attemptId, id, router]);
 
-  // Autosave: debounced on each change, plus every 15s as a safety net (e.g. after a failed save)
-  useEffect(() => {
-    if (!dirty.current) return;
-    const t = setTimeout(flushSave, 1200);
-    return () => clearTimeout(t);
-  }, [answers, flushSave]);
-
-  useEffect(() => {
-    const t = setInterval(flushSave, AUTOSAVE_MS);
-    return () => clearInterval(t);
-  }, [flushSave]);
+  /** flushSave also runs before each proctoring violation, so an auto-submit grades the latest answers. */
+  const { saveState, flushSave } = useAnswerSync({ attemptId, answers, dirtyRef: dirty, submittedRef: submitted, onEnded });
 
   // The server already ended the attempt (proctoring limit): show the notice, then the results
   const onAutoSubmit = useCallback(() => {
@@ -225,6 +213,7 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
     setConfirming(false);
     // Idempotent: returns the auto-submitted result; only submits here if the server was unreachable
     api.attempts.submit(attemptId, { answers: Object.values(answersRef.current) })
+      .then(() => clearLocal(attemptId))
       .catch(() => undefined)
       .finally(() => setTimeout(() => router.push(`/exams/${id}/results?attempt=${attemptId}`), AUTO_SUBMIT_REDIRECT_MS));
   }, [attemptId, id, router]);
@@ -339,6 +328,7 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
                 {saveState === "saving" && <><Loader2 size={12} className="animate-spin" /> {t("saving")}</>}
                 {saveState === "saved" && <><Check size={13} className="text-brand-600" /> {t("saved")}</>}
                 {saveState === "error" && <span className="text-red-600">{t("notSaved")}</span>}
+                {saveState === "local" && <span className="text-amber-700">{t("savedOnDevice")}</span>}
                 {saveState === "idle" && <>{attemptLabel ? `${attemptLabel} · ` : ""}{t("info", { count: questions.length, pass: view.exam.passingScore })}</>}
               </div>
             </div>
@@ -398,7 +388,7 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
             {timed ? (
               <>
                 <p className="text-[13px] font-semibold text-ink-600">{t("oneWayNote")}</p>
-                <button onClick={advance} disabled={advancing} className="btn-dark">
+                <button onClick={() => advance()} disabled={advancing} className="btn-dark">
                   {advancing && <Loader2 size={16} className="animate-spin" />}
                   {isLast ? t("finishExam") : t("next")}
                 </button>
