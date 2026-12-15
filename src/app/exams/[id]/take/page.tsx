@@ -14,6 +14,13 @@ import { formatDuration, OPTION_LETTERS } from "@/lib/format";
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 const AUTOSAVE_MS = 15_000;
+
+/**
+ * Number for each save, so the server can drop one that arrives after a newer one.
+ * Based on the clock so it keeps growing across page reloads; never repeats.
+ */
+let lastRev = 0;
+const nextRev = () => (lastRev = Math.max(Date.now(), lastRev + 1));
 const AUTO_SUBMIT_REDIRECT_MS = 2_500;
 
 const isAnswered = (a?: Answer) => !!a && (a.selectedIndex != null || (a.selectedIndexes?.length ?? 0) > 0);
@@ -126,7 +133,7 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
     submitted.current = true;
     setSubmitting(true);
     try {
-      await api.attempts.submit(attemptId, { answers: Object.values(answers), timedOut });
+      await api.attempts.submit(attemptId, { answers: Object.values(answers), timedOut, rev: nextRev() });
       router.push(`/exams/${id}/results?attempt=${attemptId}`);
     } catch (err) {
       submitted.current = false;
@@ -189,7 +196,7 @@ export default function TakeExamPage({ params }: { params: Promise<{ id: string 
     dirty.current = false;
     setSaveState("saving");
     try {
-      await api.attempts.saveAnswers(attemptId, Object.values(answersRef.current));
+      await api.attempts.saveAnswers(attemptId, Object.values(answersRef.current), nextRev());
       setSaveState("saved");
     } catch {
       dirty.current = true;

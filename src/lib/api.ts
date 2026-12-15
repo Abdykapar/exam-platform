@@ -208,12 +208,13 @@ export const api = {
     list: () => request<Res<{ attempts: Attempt[] }>>("/attempts"),
     /** In-progress attempts return the taking view; finished ones return the result view. */
     get: (attemptId: string) => request<Res<TakingView | ResultView>>(`/attempts/${attemptId}`),
-    saveAnswers: (attemptId: string, answers: Answer[]) =>
-      request<Res<{ savedAt: string; currentQuestion: number; proctoring?: ProctorState }>>(`/attempts/${attemptId}/answers`, json("PATCH", { answers })),
+    /** `rev` grows with every save, so the server can drop a save that arrives after a newer one. */
+    saveAnswers: (attemptId: string, answers: Answer[], rev?: number) =>
+      request<Res<{ savedAt: string; currentQuestion: number; proctoring?: ProctorState }>>(`/attempts/${attemptId}/answers`, json("PATCH", { answers, rev })),
     /** Per-question timing: finish question `index` and move on. Returns the result view after the last one. */
     next: (attemptId: string, index: number, answers: Answer[]) =>
       request<Res<TakingView | ResultView>>(`/attempts/${attemptId}/next`, json("POST", { index, answers })),
-    submit: (attemptId: string, body: { answers: Answer[]; timedOut?: boolean }) =>
+    submit: (attemptId: string, body: { answers: Answer[]; timedOut?: boolean; rev?: number }) =>
       request<Res<ResultView>>(`/attempts/${attemptId}/submit`, json("POST", body)),
   },
 
