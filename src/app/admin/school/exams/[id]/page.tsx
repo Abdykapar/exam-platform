@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { Check, ChevronLeft, Copy, Loader2, Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, categoryName, type InstructorExam, type User } from "@/lib/api";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, StatusBadge } from "@/components/admin/ui";
 
@@ -10,13 +11,15 @@ import { btnPrimary, btnSecondary, ErrorBanner, errMsg, StatusBadge } from "@/co
 export default function ViewSchoolExamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const t = useTranslations("schoolAdmin.exams");
+  const tc = useTranslations("schoolAdmin.common");
   const [data, setData] = useState<{ exam: InstructorExam & { instructor: User | string }; canEdit: boolean } | null>(null);
   const [error, setError] = useState("");
   const [copying, setCopying] = useState(false);
 
   useEffect(() => {
-    api.instructor.exams.viewSchool(id).then(res => setData(res.data)).catch(err => setError(errMsg(err, "Failed to load the exam")));
-  }, [id]);
+    api.instructor.exams.viewSchool(id).then(res => setData(res.data)).catch(err => setError(errMsg(err, t("viewLoadFailed"))));
+  }, [id, t]);
 
   const duplicate = async () => {
     setCopying(true);
@@ -25,14 +28,14 @@ export default function ViewSchoolExamPage({ params }: { params: Promise<{ id: s
       const res = await api.exams.duplicate(id);
       router.push(`/admin/exams/${res.data.exam._id}`);
     } catch (err) {
-      setError(errMsg(err, "Failed to copy the exam"));
+      setError(errMsg(err, t("copyFailed")));
       setCopying(false);
     }
   };
 
   const back = (
     <Link href="/admin/school" className="inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand-600">
-      <ChevronLeft size={15} /> School exams
+      <ChevronLeft size={15} /> {t("back")}
     </Link>
   );
 
@@ -49,14 +52,14 @@ export default function ViewSchoolExamPage({ params }: { params: Promise<{ id: s
           <div>
             <h1 className="text-[30px] font-extrabold tracking-tight text-ink-900">{exam.emoji} {exam.title}</h1>
             <p className="text-sm text-ink-600 mt-1">
-              {[author && `By ${author}`, categoryName(exam.category), `${exam.questions.length} questions`, `${exam.duration} min`].filter(Boolean).join(" · ")}
+              {[author && t("by", { name: author }), categoryName(exam.category), t("questions", { count: exam.questions.length }), t("minutes", { count: exam.duration })].filter(Boolean).join(" · ")}
             </p>
           </div>
           <div className="flex gap-2 items-center">
             <StatusBadge published={exam.isPublished} />
-            {canEdit && <Link href={`/admin/exams/${exam._id}`} className={btnSecondary}><Pencil size={15} /> Edit</Link>}
+            {canEdit && <Link href={`/admin/exams/${exam._id}`} className={btnSecondary}><Pencil size={15} /> {tc("edit")}</Link>}
             <button type="button" onClick={duplicate} disabled={copying} className={btnPrimary}>
-              {copying ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />} Make a copy
+              {copying ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />} {t("makeCopy")}
             </button>
           </div>
         </div>

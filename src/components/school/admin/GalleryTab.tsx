@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Images, Loader2, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { contentApi, type AlbumSummary } from "@/lib/school-content-api";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, inputCls } from "@/components/admin/ui";
 
 /** Photo albums on the school's site. Owner only. */
 export default function GalleryTab() {
   const router = useRouter();
+  const t = useTranslations("schoolAdmin.gallery");
+  const tc = useTranslations("schoolAdmin.common");
   const [albums, setAlbums] = useState<AlbumSummary[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
@@ -17,8 +20,8 @@ export default function GalleryTab() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    contentApi.albums.list().then(res => setAlbums(res.data.albums)).catch(err => setError(errMsg(err, "Failed to load albums")));
-  }, []);
+    contentApi.albums.list().then(res => setAlbums(res.data.albums)).catch(err => setError(errMsg(err, t("loadFailed"))));
+  }, [t]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +31,7 @@ export default function GalleryTab() {
       const res = await contentApi.albums.create({ title: title.trim() });
       router.push(`/admin/school/gallery/${res.data.album._id}`);
     } catch (err) {
-      setError(errMsg(err, "Failed to create the album"));
+      setError(errMsg(err, t("createFailed")));
       setBusy(false);
     }
   };
@@ -36,15 +39,15 @@ export default function GalleryTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-600 max-w-xl">Albums appear on your school&apos;s site once they have photos.</p>
-        {!creating && <button type="button" className={btnPrimary} onClick={() => setCreating(true)}><Plus size={16} /> New album</button>}
+        <p className="text-sm text-ink-600 max-w-xl">{t("lead")}</p>
+        {!creating && <button type="button" className={btnPrimary} onClick={() => setCreating(true)}><Plus size={16} /> {t("newAlbum")}</button>}
       </div>
       {creating && (
         <form onSubmit={create} className="bg-white rounded-2xl border border-ink-200 p-4 flex flex-wrap gap-2">
           <input className={`${inputCls} flex-1 min-w-56`} value={title} onChange={e => setTitle(e.target.value)}
-            placeholder="Album name, e.g. Graduation 2026" required maxLength={120} autoFocus aria-label="Album name" />
-          <button type="submit" className={btnPrimary} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Create</button>
-          <button type="button" className={btnSecondary} onClick={() => setCreating(false)}>Cancel</button>
+            placeholder={t("namePlaceholder")} required maxLength={120} autoFocus aria-label={t("nameLabel")} />
+          <button type="submit" className={btnPrimary} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} {t("create")}</button>
+          <button type="button" className={btnSecondary} onClick={() => setCreating(false)}>{tc("cancel")}</button>
         </form>
       )}
       <ErrorBanner message={error} />
@@ -53,7 +56,7 @@ export default function GalleryTab() {
       ) : albums.length === 0 ? (
         <div className="bg-white rounded-2xl border border-ink-200 p-10 text-center space-y-2">
           <Images className="mx-auto text-ink-400" size={32} />
-          <p className="text-sm text-ink-600">No albums yet.</p>
+          <p className="text-sm text-ink-600">{t("empty")}</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -64,7 +67,7 @@ export default function GalleryTab() {
                 : <div className="w-full aspect-[4/3] bg-ink-50 flex items-center justify-center text-ink-400"><Images size={32} /></div>}
               <div className="p-4">
                 <p className="font-bold text-ink-900">{a.title}</p>
-                <p className="text-xs text-ink-600">{a.photoCount === 1 ? "1 photo" : `${a.photoCount} photos`}{a.photoCount === 0 && " · not shown on the site"}</p>
+                <p className="text-xs text-ink-600">{t("photos", { count: a.photoCount })}{a.photoCount === 0 && t("notShown")}</p>
               </div>
             </Link>
           ))}

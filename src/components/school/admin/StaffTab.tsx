@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- uploads are resized WebP that Caddy serves */
 import { useCallback, useEffect, useState } from "react";
 import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ImageRef } from "@/lib/api";
 import { contentApi, type StaffMember, type StaffProfile } from "@/lib/school-content-api";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, Field, inputCls } from "@/components/admin/ui";
@@ -32,12 +33,14 @@ function MyProfile({ onSaved }: { onSaved?: () => void }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const t = useTranslations("schoolAdmin.staff");
+  const tc = useTranslations("schoolAdmin.common");
 
   useEffect(() => {
     contentApi.staff.myProfile()
       .then(res => { setForm(toForm(res.data.profile)); setHidden(!!res.data.profile?.hiddenByOwner); })
-      .catch(err => setError(errMsg(err, "Failed to load your profile")));
-  }, []);
+      .catch(err => setError(errMsg(err, t("loadFailed"))));
+  }, [t]);
 
   if (!form) return error ? <ErrorBanner message={error} /> : <div className="h-64 bg-white rounded-2xl border border-ink-200 animate-pulse" />;
 
@@ -59,7 +62,7 @@ function MyProfile({ onSaved }: { onSaved?: () => void }) {
       setSaved(true);
       onSaved?.();
     } catch (err) {
-      setError(errMsg(err, "Failed to save your profile"));
+      setError(errMsg(err, t("saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -68,39 +71,39 @@ function MyProfile({ onSaved }: { onSaved?: () => void }) {
   return (
     <form onSubmit={submit} className="bg-white rounded-2xl border border-ink-200 p-6 space-y-5">
       <div>
-        <h2 className="text-lg font-extrabold text-ink-900">Your profile on the staff page</h2>
-        <p className="text-sm text-ink-600">Visitors of your school&apos;s site see your name with what you fill in here.</p>
+        <h2 className="text-lg font-extrabold text-ink-900">{t("title")}</h2>
+        <p className="text-sm text-ink-600">{t("lead")}</p>
       </div>
       <ErrorBanner message={error} />
       {hidden && (
         <p className="px-4 py-3 border rounded-xl text-sm bg-amber-50 border-amber-200 text-amber-800">
-          The school&apos;s owner has hidden you from the staff page.
+          {t("hidden")}
         </p>
       )}
       <label className="flex items-center gap-2 text-sm font-semibold text-ink-900 cursor-pointer w-fit">
         <input type="checkbox" checked={form.showOnSite} onChange={e => set("showOnSite", e.target.checked)} className="w-4 h-4 accent-brand-600" />
-        Show me on the staff page
+        {t("showMe")}
       </label>
       <div className="grid sm:grid-cols-[auto_1fr] gap-6">
-        <ImagePicker label="Photo" value={form.photo} purpose="staff" aspect={1} maxWidth={512} round
+        <ImagePicker label={t("photo")} value={form.photo} purpose="staff" aspect={1} maxWidth={512} round
           onChange={img => setForm(f => f && { ...f, photo: img, photoChanged: true })} onError={setError} />
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Position">
-              <input className={inputCls} value={form.position} onChange={e => set("position", e.target.value)} maxLength={80} placeholder="Teacher" />
+            <Field label={t("position")}>
+              <input className={inputCls} value={form.position} onChange={e => set("position", e.target.value)} maxLength={80} placeholder={t("positionPlaceholder")} />
             </Field>
-            <Field label="Subject">
-              <input className={inputCls} value={form.subject} onChange={e => set("subject", e.target.value)} maxLength={80} placeholder="Mathematics" />
+            <Field label={t("subject")}>
+              <input className={inputCls} value={form.subject} onChange={e => set("subject", e.target.value)} maxLength={80} placeholder={t("subjectPlaceholder")} />
             </Field>
           </div>
-          <Field label="About you (optional)">
+          <Field label={t("about")}>
             <textarea className={`${inputCls} min-h-24`} value={form.bio} onChange={e => set("bio", e.target.value)} maxLength={600} />
           </Field>
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <button type="submit" className={btnPrimary} disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" />} Save profile</button>
-        {saved && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> Saved</span>}
+        <button type="submit" className={btnPrimary} disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" />} {tc("saveProfile")}</button>
+        {saved && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> {tc("saved")}</span>}
       </div>
     </form>
   );
@@ -111,10 +114,12 @@ function StaffList({ reloadKey }: { reloadKey: number }) {
   const [members, setMembers] = useState<StaffMember[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const t = useTranslations("schoolAdmin.staff");
+  const tc = useTranslations("schoolAdmin.common");
 
   const load = useCallback(() => {
-    contentApi.staff.list().then(res => setMembers(res.data.members)).catch(err => setError(errMsg(err, "Failed to load the staff")));
-  }, []);
+    contentApi.staff.list().then(res => setMembers(res.data.members)).catch(err => setError(errMsg(err, t("listLoadFailed"))));
+  }, [t]);
   useEffect(() => { load(); }, [load, reloadKey]);
 
   const update = async (m: StaffMember, body: { hidden?: boolean; order?: number }) => {
@@ -124,7 +129,7 @@ function StaffList({ reloadKey }: { reloadKey: number }) {
       const res = await contentApi.staff.update(m._id, body);
       setMembers(list => list && list.map(x => (x._id === m._id ? res.data.member : x)));
     } catch (err) {
-      setError(errMsg(err, "Failed to update"));
+      setError(errMsg(err, t("updateFailed")));
     } finally {
       setBusy(null);
     }
@@ -144,7 +149,7 @@ function StaffList({ reloadKey }: { reloadKey: number }) {
       }));
       load();
     } catch (err) {
-      setError(errMsg(err, "Failed to change the order"));
+      setError(errMsg(err, tc("orderFailed")));
     } finally {
       setBusy(null);
     }
@@ -155,8 +160,8 @@ function StaffList({ reloadKey }: { reloadKey: number }) {
   return (
     <section className="bg-white rounded-2xl border border-ink-200 p-6 space-y-4">
       <div>
-        <h2 className="text-lg font-extrabold text-ink-900">Staff page</h2>
-        <p className="text-sm text-ink-600">Teachers choose to appear on it. You can hide anyone and change the order.</p>
+        <h2 className="text-lg font-extrabold text-ink-900">{t("listTitle")}</h2>
+        <p className="text-sm text-ink-600">{t("listLead")}</p>
       </div>
       <ErrorBanner message={error} />
       {!members ? (
@@ -169,20 +174,20 @@ function StaffList({ reloadKey }: { reloadKey: number }) {
                 ? <img src={m.profile.photo.smallUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
                 : <span aria-hidden="true" className="w-10 h-10 rounded-full bg-ink-100" />}
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-ink-900">{m.user.firstName} {m.user.lastName}{m.role === "owner" && <span className="text-xs text-ink-600 font-normal"> · owner</span>}</p>
+                <p className="font-semibold text-ink-900">{m.user.firstName} {m.user.lastName}{m.role === "owner" && <span className="text-xs text-ink-600 font-normal"> · {t("owner")}</span>}</p>
                 <p className="text-xs text-ink-600">
-                  {[m.profile.position, m.profile.subject].filter(Boolean).join(" · ") || "No details yet"} ·{" "}
-                  {m.profile.hiddenByOwner ? "Hidden by you" : m.profile.showOnSite ? "Shown" : "Not shown (hasn't opted in)"}
+                  {[m.profile.position, m.profile.subject].filter(Boolean).join(" · ") || t("noDetails")} ·{" "}
+                  {m.profile.hiddenByOwner ? t("hiddenByYou") : m.profile.showOnSite ? t("shown") : t("notShown")}
                 </p>
               </div>
               <div className="flex items-center gap-1">
-                <button type="button" className={btnSecondary} disabled={i === 0 || !!busy} onClick={() => move(i, -1)} aria-label={`Move ${m.user.firstName} up`}>↑</button>
-                <button type="button" className={btnSecondary} disabled={i === members.length - 1 || !!busy} onClick={() => move(i, 1)} aria-label={`Move ${m.user.firstName} down`}>↓</button>
+                <button type="button" className={btnSecondary} disabled={i === 0 || !!busy} onClick={() => move(i, -1)} aria-label={t("moveUp", { name: m.user.firstName })}>↑</button>
+                <button type="button" className={btnSecondary} disabled={i === members.length - 1 || !!busy} onClick={() => move(i, 1)} aria-label={t("moveDown", { name: m.user.firstName })}>↓</button>
                 <button type="button" className={btnSecondary} disabled={!!busy} onClick={() => update(m, { hidden: !m.profile.hiddenByOwner })}>
-                  {m.profile.hiddenByOwner ? <><Eye size={15} /> Show</> : <><EyeOff size={15} /> Hide</>}
+                  {m.profile.hiddenByOwner ? <><Eye size={15} /> {t("show")}</> : <><EyeOff size={15} /> {t("hide")}</>}
                 </button>
               </div>
-              <span className="sr-only">{shown(m) ? "Visible on the site" : "Not visible on the site"}</span>
+              <span className="sr-only">{shown(m) ? t("visible") : t("notVisible")}</span>
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Copy, Eye, Pencil, Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, type SchoolExam } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { ErrorBanner, errMsg, inputCls, StatusBadge } from "@/components/admin/ui";
@@ -13,6 +14,8 @@ import { ErrorBanner, errMsg, inputCls, StatusBadge } from "@/components/admin/u
  */
 export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
   const router = useRouter();
+  const t = useTranslations("schoolAdmin.exams");
+  const tc = useTranslations("schoolAdmin.common");
   const [exams, setExams] = useState<SchoolExam[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -22,8 +25,8 @@ export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
   const load = useCallback(
     () => api.instructor.exams.school()
       .then(res => setExams(res.data.exams))
-      .catch(err => setError(errMsg(err, "Failed to load school exams"))),
-    [],
+      .catch(err => setError(errMsg(err, t("loadFailed")))),
+    [t],
   );
   useEffect(() => { load(); }, [load]);
 
@@ -33,7 +36,7 @@ export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
     try {
       await action();
     } catch (err) {
-      setError(errMsg(err, "Action failed"));
+      setError(errMsg(err, tc("actionFailed")));
     } finally {
       setBusy(null);
     }
@@ -58,11 +61,11 @@ export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
       <div className="flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-48">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-          <input className={`${inputCls} pl-10`} placeholder="Search school exams…" value={search} onChange={e => setSearch(e.target.value)} />
+          <input className={`${inputCls} pl-10`} placeholder={t("search")} value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer">
           <input type="checkbox" checked={mineOnly} onChange={e => setMineOnly(e.target.checked)} className="w-4 h-4 rounded accent-brand-600" />
-          Only ones I can edit
+          {t("mineOnly")}
         </label>
       </div>
       <div className="bg-white rounded-2xl border border-ink-200 overflow-hidden">
@@ -70,19 +73,19 @@ export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
           <div className="h-48 animate-pulse bg-ink-50" />
         ) : visible.length === 0 ? (
           <div className="text-center py-16 text-ink-600">
-            <p className="font-semibold text-ink-900">{exams.length ? "No exams match your filters" : "No school exams yet"}</p>
-            {!exams.length && <Link href="/admin/exams/new" className="inline-block mt-3 text-brand-600 font-semibold hover:underline">Create one</Link>}
+            <p className="font-semibold text-ink-900">{exams.length ? t("noMatch") : t("none")}</p>
+            {!exams.length && <Link href="/admin/exams/new" className="inline-block mt-3 text-brand-600 font-semibold hover:underline">{t("createOne")}</Link>}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-ink-50 text-ink-600 text-xs uppercase tracking-wide">
                 <tr>
-                  <th className="text-left font-semibold px-5 py-3">Exam</th>
-                  <th className="text-left font-semibold px-3 py-3">Author</th>
-                  <th className="text-left font-semibold px-3 py-3">Status</th>
-                  <th className="text-left font-semibold px-3 py-3" title="Listed on the school's public page">On school page</th>
-                  <th className="text-left font-semibold px-3 py-3">Updated</th>
+                  <th className="text-left font-semibold px-5 py-3">{t("colExam")}</th>
+                  <th className="text-left font-semibold px-3 py-3">{t("colAuthor")}</th>
+                  <th className="text-left font-semibold px-3 py-3">{t("colStatus")}</th>
+                  <th className="text-left font-semibold px-3 py-3" title={t("colOnPageTitle")}>{t("colOnPage")}</th>
+                  <th className="text-left font-semibold px-3 py-3">{t("colUpdated")}</th>
                   <th className="px-5 py-3" />
                 </tr>
               </thead>
@@ -97,21 +100,21 @@ export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
                     <td className="px-3 py-3.5">
                       {exam.canEdit ? (
                         <input type="checkbox" checked={!!exam.showOnProfile} disabled={busy !== null} onChange={() => toggleProfile(exam)}
-                          aria-label={`Show ${exam.title} on the school page`} className="w-4 h-4 rounded accent-brand-600 cursor-pointer" />
+                          aria-label={t("showOnPage", { title: exam.title })} className="w-4 h-4 rounded accent-brand-600 cursor-pointer" />
                       ) : (
-                        <span className="text-ink-600">{exam.showOnProfile ? "Yes" : "No"}</span>
+                        <span className="text-ink-600">{exam.showOnProfile ? t("yes") : t("no")}</span>
                       )}
-                      {exam.showOnProfile && !exam.isPublished && <span className="block text-xs text-amber-600">Shown once published</span>}
+                      {exam.showOnProfile && !exam.isPublished && <span className="block text-xs text-amber-600">{t("shownOncePublished")}</span>}
                     </td>
                     <td className="px-3 py-3.5 text-ink-600 whitespace-nowrap">{formatDate(exam.updatedAt)}</td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center justify-end gap-1">
                         {exam.canEdit ? (
-                          <Link href={`/admin/exams/${exam._id}`} title="Edit" className="p-2 rounded-lg text-ink-600 hover:bg-ink-100 hover:text-brand-600"><Pencil size={15} /></Link>
+                          <Link href={`/admin/exams/${exam._id}`} title={tc("edit")} className="p-2 rounded-lg text-ink-600 hover:bg-ink-100 hover:text-brand-600"><Pencil size={15} /></Link>
                         ) : (
-                          <Link href={`/admin/school/exams/${exam._id}`} title="View" className="p-2 rounded-lg text-ink-600 hover:bg-ink-100 hover:text-brand-600"><Eye size={15} /></Link>
+                          <Link href={`/admin/school/exams/${exam._id}`} title={t("view")} className="p-2 rounded-lg text-ink-600 hover:bg-ink-100 hover:text-brand-600"><Eye size={15} /></Link>
                         )}
-                        <button type="button" onClick={() => duplicate(exam)} disabled={busy !== null} title="Make a copy to edit"
+                        <button type="button" onClick={() => duplicate(exam)} disabled={busy !== null} title={t("copy")}
                           className="p-2 rounded-lg text-ink-600 hover:bg-ink-100 hover:text-brand-600"><Copy size={15} /></button>
                       </div>
                     </td>
@@ -123,7 +126,7 @@ export default function SchoolExamsTab({ isOwner }: { isOwner: boolean }) {
         )}
       </div>
       {!isOwner && (
-        <p className="text-xs text-ink-600">You can edit the exams you made. To change a colleague&apos;s exam, make a copy.</p>
+        <p className="text-xs text-ink-600">{t("teacherNote")}</p>
       )}
     </div>
   );

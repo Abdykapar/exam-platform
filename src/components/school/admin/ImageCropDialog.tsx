@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { Loader2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api";
 import { btnPrimary, btnSecondary, errMsg } from "@/components/admin/ui";
 
@@ -48,6 +49,8 @@ export default function ImageCropDialog({ file, title, aspect, maxWidth, transpa
   const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const t = useTranslations("schoolAdmin.crop");
+  const tc = useTranslations("schoolAdmin.common");
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -56,13 +59,13 @@ export default function ImageCropDialog({ file, title, aspect, maxWidth, transpa
     // cleaned up (its URL revoked) must not report its own failure.
     loadImage(url).then(
       () => current && setSrc(url),
-      () => current && setError("This browser can't open that image. Save it as JPEG or PNG and try again."),
+      () => current && setError(t("unreadable")),
     );
     return () => {
       current = false;
       URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [file, t]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onCancel();
@@ -80,7 +83,7 @@ export default function ImageCropDialog({ file, title, aspect, maxWidth, transpa
       const blob = await cropToBlob(src, area, maxWidth, transparent ? "image/png" : "image/jpeg");
       await onDone(blob);
     } catch (err) {
-      setError(err instanceof ApiError ? errMsg(err, "Failed to upload the image") : "The image could not be processed");
+      setError(err instanceof ApiError ? errMsg(err, tc("uploadImageFailed")) : t("processFailed"));
       setBusy(false);
     }
   };
@@ -91,7 +94,7 @@ export default function ImageCropDialog({ file, title, aspect, maxWidth, transpa
         className="w-full max-w-2xl bg-white rounded-2xl flex flex-col overflow-hidden">
         <div className="flex justify-between items-center px-5 py-4 border-b border-ink-200">
           <h2 id="crop-title" className="text-lg font-extrabold">{title}</h2>
-          <button type="button" onClick={onCancel} disabled={busy} aria-label="Close"
+          <button type="button" onClick={onCancel} disabled={busy} aria-label={t("close")}
             className="min-h-11 min-w-11 inline-flex items-center justify-center -mr-2 cursor-pointer"><X size={22} /></button>
         </div>
         <div className="relative h-[min(60vh,420px)] bg-ink-900">
@@ -101,15 +104,15 @@ export default function ImageCropDialog({ file, title, aspect, maxWidth, transpa
         </div>
         <div className="p-5 flex flex-col gap-4">
           <label className="flex items-center gap-3 text-sm font-semibold text-ink-900">
-            Zoom
+            {t("zoom")}
             <input type="range" min={1} max={4} step={0.05} value={zoom} onChange={e => setZoom(Number(e.target.value))}
               className="flex-1 accent-brand-600" disabled={!!error} />
           </label>
           {error && <p role="alert" className="text-sm text-[#9A3412]">{error}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" className={btnSecondary} onClick={onCancel} disabled={busy}>Cancel</button>
+            <button type="button" className={btnSecondary} onClick={onCancel} disabled={busy}>{tc("cancel")}</button>
             <button type="button" className={btnPrimary} onClick={save} disabled={busy || !area || !!error}>
-              {busy && <Loader2 size={16} className="animate-spin" />} Save
+              {busy && <Loader2 size={16} className="animate-spin" />} {tc("save")}
             </button>
           </div>
         </div>

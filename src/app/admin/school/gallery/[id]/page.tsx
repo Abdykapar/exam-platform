@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ExternalLink, ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
 import { contentApi, type Album, type AlbumPhoto } from "@/lib/school-content-api";
 import { shrinkImage } from "@/lib/resize-image";
@@ -24,6 +25,7 @@ function PhotoTile({ photo, index, count, albumId, onMove, onDeleted, onError }:
   const [caption, setCaption] = useState(photo.caption);
   const [saved, setSaved] = useState(photo.caption);
   const [busy, setBusy] = useState(false);
+  const t = useTranslations("schoolAdmin.album");
 
   const saveCaption = async () => {
     if (caption.trim() === saved) return;
@@ -31,18 +33,18 @@ function PhotoTile({ photo, index, count, albumId, onMove, onDeleted, onError }:
       const res = await contentApi.albums.setCaption(albumId, photo._id, caption);
       setSaved(res.data.photo.caption);
     } catch (err) {
-      onError(errMsg(err, "Failed to save the caption"));
+      onError(errMsg(err, t("captionFailed")));
     }
   };
 
   const remove = async () => {
-    if (!confirm("Delete this photo?")) return;
+    if (!confirm(t("confirmDeletePhoto"))) return;
     setBusy(true);
     try {
       await contentApi.albums.removePhoto(albumId, photo._id);
       onDeleted();
     } catch (err) {
-      onError(errMsg(err, "Failed to delete the photo"));
+      onError(errMsg(err, t("deletePhotoFailed")));
       setBusy(false);
     }
   };
@@ -51,16 +53,16 @@ function PhotoTile({ photo, index, count, albumId, onMove, onDeleted, onError }:
     <li className={`bg-white rounded-xl border border-ink-200 overflow-hidden flex flex-col ${busy ? "opacity-50" : ""}`}>
       <img src={photo.image.smallUrl} alt="" className="w-full aspect-square object-cover bg-ink-100" />
       <div className="p-2 space-y-2">
-        <input className={`${inputCls} text-sm`} value={caption} maxLength={300} placeholder="Caption"
-          aria-label={`Caption for photo ${index + 1}`} onChange={e => setCaption(e.target.value)} onBlur={saveCaption} />
+        <input className={`${inputCls} text-sm`} value={caption} maxLength={300} placeholder={t("caption")}
+          aria-label={t("captionFor", { n: index + 1 })} onChange={e => setCaption(e.target.value)} onBlur={saveCaption} />
         <div className="flex items-center gap-1">
           <button type="button" className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg hover:bg-ink-100 disabled:opacity-30 cursor-pointer"
-            disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label={`Move photo ${index + 1} earlier`}><ArrowLeft size={16} /></button>
+            disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label={t("moveEarlier", { n: index + 1 })}><ArrowLeft size={16} /></button>
           <button type="button" className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg hover:bg-ink-100 disabled:opacity-30 cursor-pointer"
-            disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={`Move photo ${index + 1} later`}><ArrowRight size={16} /></button>
-          {index === 0 && <span className="text-[11px] font-bold text-brand-700 ml-1">Cover</span>}
+            disabled={index === count - 1} onClick={() => onMove(index, index + 1)} aria-label={t("moveLater", { n: index + 1 })}><ArrowRight size={16} /></button>
+          {index === 0 && <span className="text-[11px] font-bold text-brand-700 ml-1">{t("cover")}</span>}
           <button type="button" className="ml-auto min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg hover:bg-red-50 text-red-700 cursor-pointer"
-            onClick={remove} disabled={busy} aria-label={`Delete photo ${index + 1}`}><Trash2 size={16} /></button>
+            onClick={remove} disabled={busy} aria-label={t("deletePhoto", { n: index + 1 })}><Trash2 size={16} /></button>
         </div>
       </div>
     </li>
@@ -71,6 +73,8 @@ function PhotoTile({ photo, index, count, albumId, onMove, onDeleted, onError }:
 export default function AlbumPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const t = useTranslations("schoolAdmin.album");
+  const tc = useTranslations("schoolAdmin.common");
   const input = useRef<HTMLInputElement>(null);
   const [album, setAlbum] = useState<Album | null>(null);
   const [subdomain, setSubdomain] = useState("");
@@ -82,7 +86,7 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
   const [error, setError] = useState("");
 
   const load = () =>
-    contentApi.albums.get(id).then(res => setAlbum(res.data.album)).catch(err => setError(errMsg(err, "Failed to load the album")));
+    contentApi.albums.get(id).then(res => setAlbum(res.data.album)).catch(err => setError(errMsg(err, t("loadFailed"))));
 
   useEffect(() => {
     Promise.all([contentApi.albums.get(id), api.schools.mine()])
@@ -92,8 +96,8 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
         setDescription(a.data.album.description);
         setSubdomain(m.data.school?.subdomain ?? "");
       })
-      .catch(err => setError(errMsg(err, "Failed to load the album")));
-  }, [id]);
+      .catch(err => setError(errMsg(err, t("loadFailed"))));
+  }, [id, t]);
 
   const saveInfo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +107,7 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
       await contentApi.albums.update(id, { title: title.trim(), description });
       setSavedInfo(true);
     } catch (err) {
-      setError(errMsg(err, "Failed to save the album"));
+      setError(errMsg(err, t("saveFailed")));
     } finally {
       setSavingInfo(false);
     }
@@ -122,13 +126,13 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
         const res = await contentApi.albums.addPhoto(id, await shrinkImage(file), file.name);
         setAlbum(a => a && { ...a, photos: [...a.photos, res.data.photo] });
       } catch (err) {
-        failed.push(`${file.name}: ${errMsg(err, "upload failed")}`);
+        failed.push(`${file.name}: ${errMsg(err, t("uploadFailed"))}`);
         if (err instanceof Error && /up to \d+ photos/.test(err.message)) break;
       }
       setProgress({ done: i + 1, total: files.length });
     }
     setProgress(null);
-    if (failed.length) setError(`Some photos were not added. ${failed.join("; ")}`);
+    if (failed.length) setError(t("someFailed", { list: failed.join("; ") }));
   };
 
   const move = async (from: number, to: number) => {
@@ -140,24 +144,24 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
     try {
       await contentApi.albums.reorder(id, photos.map(x => x._id));
     } catch (err) {
-      setError(errMsg(err, "Failed to change the order"));
+      setError(errMsg(err, tc("orderFailed")));
       load();
     }
   };
 
   const removeAlbum = async () => {
-    if (!album || !confirm(`Delete "${album.title}" and all ${album.photos.length} photos? This can't be undone.`)) return;
+    if (!album || !confirm(t("confirmDelete", { title: album.title, count: album.photos.length }))) return;
     try {
       await contentApi.albums.remove(id);
       router.push("/admin/school?tab=gallery");
     } catch (err) {
-      setError(errMsg(err, "Failed to delete the album"));
+      setError(errMsg(err, t("deleteFailed")));
     }
   };
 
   const back = (
     <Link href="/admin/school?tab=gallery" className="inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand-600">
-      <ChevronLeft size={15} /> Gallery
+      <ChevronLeft size={15} /> {t("back")}
     </Link>
   );
 
@@ -171,7 +175,7 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
           <h1 className="text-[28px] font-extrabold tracking-tight text-ink-900">{album.title}</h1>
           {album.photos.length > 0 && subdomain && (
             <a href={`${schoolUrl(subdomain)}/gallery/${album._id}`} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
-              <ExternalLink size={15} /> View on site
+              <ExternalLink size={15} /> {tc("viewOnSite")}
             </a>
           )}
         </div>
@@ -180,30 +184,30 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
       <ErrorBanner message={error} />
 
       <form onSubmit={saveInfo} className="bg-white rounded-2xl border border-ink-200 p-6 space-y-4">
-        <Field label="Album name">
+        <Field label={t("name")}>
           <input className={inputCls} value={title} onChange={e => { setTitle(e.target.value); setSavedInfo(false); }} required maxLength={120} />
         </Field>
-        <Field label="Description (optional)">
+        <Field label={t("description")}>
           <textarea className={`${inputCls} min-h-20`} value={description} maxLength={1000}
             onChange={e => { setDescription(e.target.value); setSavedInfo(false); }} />
         </Field>
         <div className="flex items-center gap-3">
-          <button type="submit" className={btnPrimary} disabled={savingInfo}>{savingInfo && <Loader2 size={16} className="animate-spin" />} Save</button>
-          {savedInfo && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> Saved</span>}
+          <button type="submit" className={btnPrimary} disabled={savingInfo}>{savingInfo && <Loader2 size={16} className="animate-spin" />} {tc("save")}</button>
+          {savedInfo && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> {tc("saved")}</span>}
         </div>
       </form>
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold text-ink-900">Photos ({album.photos.length})</h2>
-          <input ref={input} type="file" accept="image/*,.heic,.heif" multiple className="sr-only" tabIndex={-1} aria-label="Add photos" onChange={addPhotos} />
+          <h2 className="text-lg font-extrabold text-ink-900">{t("photos", { count: album.photos.length })}</h2>
+          <input ref={input} type="file" accept="image/*,.heic,.heif" multiple className="sr-only" tabIndex={-1} aria-label={t("addPhotos")} onChange={addPhotos} />
           <button type="button" className={btnPrimary} disabled={!!progress} onClick={() => input.current?.click()}>
-            {progress ? <><Loader2 size={16} className="animate-spin" /> Uploading {progress.done + 1} of {progress.total}…</> : <><ImagePlus size={16} /> Add photos</>}
+            {progress ? <><Loader2 size={16} className="animate-spin" /> {t("uploading", { n: progress.done + 1, total: progress.total })}</> : <><ImagePlus size={16} /> {t("addPhotos")}</>}
           </button>
         </div>
         {album.photos.length === 0 ? (
           <p className="bg-white rounded-2xl border border-ink-200 p-8 text-center text-sm text-ink-600">
-            Add photos to show this album on your school&apos;s site. You can choose several at once.
+            {t("empty")}
           </p>
         ) : (
           <ul className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -216,7 +220,7 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
       </section>
 
       <div className="pt-2">
-        <button type="button" className={`${btnSecondary} text-red-700`} onClick={removeAlbum}><Trash2 size={16} /> Delete album</button>
+        <button type="button" className={`${btnSecondary} text-red-700`} onClick={removeAlbum}><Trash2 size={16} /> {t("deleteAlbum")}</button>
       </div>
     </div>
   );

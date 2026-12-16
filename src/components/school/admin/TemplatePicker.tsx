@@ -1,15 +1,9 @@
 "use client";
 import type { CSSProperties, ReactNode } from "react";
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { SCHOOL_TEMPLATES, type SchoolTemplate } from "@/lib/api";
 import { INK, schoolTheme } from "@/components/school/site/theme";
-
-const INFO: Record<SchoolTemplate, { name: string; look: string }> = {
-  classic: { name: "Classic", look: "White, soft tint hero, dark footer" },
-  smart: { name: "Smart", look: "Grey, dark tile hero, lime highlights" },
-  prestige: { name: "Prestige", look: "Navy and cream, serif, gold frame" },
-  playful: { name: "Playful", look: "Pastel shapes, round buttons, yellow footer" },
-};
 
 /** A bar standing for a line of text. */
 const Line = ({ w, c, h = 4 }: { w: number | string; c: string; h?: number }) => (
@@ -94,10 +88,11 @@ export default function TemplatePicker({ value, color, onChange }: {
   color: string;
   onChange: (t: SchoolTemplate) => void;
 }) {
+  const t = useTranslations("schoolAdmin.templates");
   return (
     <fieldset className="border border-ink-200 rounded-xl p-4">
-      <legend className="px-1 text-sm font-semibold text-ink-900">Site design</legend>
-      <p className="text-xs text-ink-600 mb-3">Every design shows the same pages. Your colour is used for buttons and highlights.</p>
+      <legend className="px-1 text-sm font-semibold text-ink-900">{t("legend")}</legend>
+      <p className="text-xs text-ink-600 mb-3">{t("lead")}</p>
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         {SCHOOL_TEMPLATES.map(id => {
           const on = id === value;
@@ -111,9 +106,9 @@ export default function TemplatePicker({ value, color, onChange }: {
               </div>
               <span className="px-1">
                 <span className="flex items-center gap-1 text-sm font-bold text-ink-900">
-                  {INFO[id].name}{on && <Check size={14} className="text-brand-600" aria-hidden="true" />}
+                  {t(id)}{on && <Check size={14} className="text-brand-600" aria-hidden="true" />}
                 </span>
-                <span className="block text-xs text-ink-600">{INFO[id].look}</span>
+                <span className="block text-xs text-ink-600">{t(`${id}Look`)}</span>
               </span>
             </label>
           );

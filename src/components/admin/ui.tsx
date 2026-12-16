@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ApiError } from "@/lib/api";
 
 export const inputCls = "input";
@@ -28,18 +29,30 @@ export function ErrorBanner({ message }: { message: string }) {
 }
 
 export function StatusBadge({ published }: { published: boolean }) {
+  const t = useTranslations("admin");
   return (
     <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${published ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-600"}`}>
-      {published ? "Published" : "Draft"}
+      {published ? t("published") : t("draft")}
     </span>
   );
 }
 
+/** Generic failure lines in the page's language (<html lang>), since errMsg runs outside React. */
+const GENERIC = {
+  en: { network: "We couldn't reach Bilim right now. Please check your connection and try again.", retry: "Please try again." },
+  ru: { network: "Сейчас не удаётся связаться с Bilim. Проверьте подключение и попробуйте ещё раз.", retry: "Попробуйте ещё раз." },
+  ky: { network: "Азыр Bilim менен байланышуу мүмкүн эмес. Интернетти текшерип, кайра аракет кылыңыз.", retry: "Кайра аракет кылыңыз." },
+};
+const generic = () => {
+  const lang = typeof document === "undefined" ? "en" : document.documentElement.lang;
+  return GENERIC[lang as keyof typeof GENERIC] ?? GENERIC.en;
+};
+
 /** API 4xx messages are meant for users; network and server failures get a friendly line (details are in the console). */
 export const errMsg = (err: unknown, fallback: string) => {
   if (err instanceof ApiError) {
-    if (err.status === 0) return "We couldn't reach Bilim right now. Please check your connection and try again.";
-    if (err.status >= 500) return `${fallback}. Please try again.`;
+    if (err.status === 0) return generic().network;
+    if (err.status >= 500) return `${fallback}. ${generic().retry}`;
   }
   return err instanceof Error ? err.message : fallback;
 };

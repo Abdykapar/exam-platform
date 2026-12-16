@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Loader2, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { contentApi, type EventInput, type SchoolEvent } from "@/lib/school-content-api";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, Field, inputCls } from "@/components/admin/ui";
 import ImagePicker from "./ImagePicker";
@@ -66,6 +67,8 @@ const toForm = (ev: SchoolEvent | null): Form => ({
 
 function EventForm({ event, onSaved, onCancel }: { event: SchoolEvent | null; onSaved: () => void; onCancel: () => void }) {
   const [form, setForm] = useState<Form>(toForm(event));
+  const t = useTranslations("schoolAdmin.events");
+  const tc = useTranslations("schoolAdmin.common");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm(f => ({ ...f, [k]: v }));
@@ -97,7 +100,7 @@ function EventForm({ event, onSaved, onCancel }: { event: SchoolEvent | null; on
       else await contentApi.events.create(body);
       onSaved();
     } catch (err) {
-      setError(errMsg(err, "Failed to save the event"));
+      setError(errMsg(err, t("saveFailed")));
       setSaving(false);
     }
   };
@@ -105,35 +108,35 @@ function EventForm({ event, onSaved, onCancel }: { event: SchoolEvent | null; on
   const type = form.allDay ? "date" : "datetime-local";
   return (
     <form onSubmit={submit} className="bg-white rounded-2xl border border-ink-200 p-6 space-y-5">
-      <h3 className="text-lg font-extrabold">{event ? "Edit event" : "New event"}</h3>
+      <h3 className="text-lg font-extrabold">{event ? t("editTitle") : t("newTitle")}</h3>
       <ErrorBanner message={error} />
-      <Field label="Title">
+      <Field label={t("title")}>
         <input className={inputCls} value={form.title} onChange={e => set("title", e.target.value)} required maxLength={200} />
       </Field>
       <label className="flex items-center gap-2 text-sm font-semibold text-ink-900 cursor-pointer w-fit">
         <input type="checkbox" checked={form.allDay} onChange={e => switchAllDay(e.target.checked)} className="w-4 h-4 accent-brand-600" />
-        All day (no times)
+        {t("allDay")}
       </label>
-      <p className="text-xs text-ink-600 -mt-2">Times are in Kyrgyzstan time (Bishkek).</p>
+      <p className="text-xs text-ink-600 -mt-2">{t("tzNote")}</p>
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Starts">
+        <Field label={t("starts")}>
           <input type={type} className={inputCls} value={form.start} onChange={e => set("start", e.target.value)} required />
         </Field>
-        <Field label="Ends (optional)">
+        <Field label={t("ends")}>
           <input type={type} className={inputCls} value={form.end} min={form.start || undefined} onChange={e => set("end", e.target.value)} />
         </Field>
       </div>
-      <Field label="Place (optional)">
-        <input className={inputCls} value={form.location} onChange={e => set("location", e.target.value)} maxLength={200} placeholder="Main hall" />
+      <Field label={t("place")}>
+        <input className={inputCls} value={form.location} onChange={e => set("location", e.target.value)} maxLength={200} placeholder={t("placePlaceholder")} />
       </Field>
-      <Field label="Description (optional)">
+      <Field label={t("description")}>
         <textarea className={`${inputCls} min-h-28`} value={form.description} onChange={e => set("description", e.target.value)} maxLength={3000} />
       </Field>
-      <ImagePicker label="Picture (optional)" value={form.cover} purpose="event" aspect={16 / 9} maxWidth={1920}
+      <ImagePicker label={t("picture")} value={form.cover} purpose="event" aspect={16 / 9} maxWidth={1920}
         onChange={img => setForm(f => ({ ...f, cover: img, coverChanged: true }))} onError={setError} />
       <div className="flex gap-2">
-        <button type="submit" className={btnPrimary} disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" />} Save event</button>
-        <button type="button" className={btnSecondary} onClick={onCancel}>Cancel</button>
+        <button type="submit" className={btnPrimary} disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" />} {t("save")}</button>
+        <button type="button" className={btnSecondary} onClick={onCancel}>{tc("cancel")}</button>
       </div>
     </form>
   );
@@ -145,21 +148,23 @@ export default function EventsTab() {
   const [editing, setEditing] = useState<SchoolEvent | "new" | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const t = useTranslations("schoolAdmin.events");
+  const tc = useTranslations("schoolAdmin.common");
 
   const load = useCallback(() => {
-    contentApi.events.list().then(res => setData(res.data)).catch(err => setError(errMsg(err, "Failed to load events")));
-  }, []);
+    contentApi.events.list().then(res => setData(res.data)).catch(err => setError(errMsg(err, t("loadFailed"))));
+  }, [t]);
   useEffect(() => { load(); }, [load]);
 
   const remove = async (ev: SchoolEvent) => {
-    if (!confirm(`Delete "${ev.title}"?`)) return;
+    if (!confirm(t("confirmDelete", { title: ev.title }))) return;
     setBusy(ev._id);
     setError("");
     try {
       await contentApi.events.remove(ev._id);
       load();
     } catch (err) {
-      setError(errMsg(err, "Failed to delete the event"));
+      setError(errMsg(err, t("deleteFailed")));
     } finally {
       setBusy(null);
     }
@@ -178,8 +183,8 @@ export default function EventsTab() {
                 {ev.location && <span className="inline-flex items-center gap-1"><MapPin size={12} />{ev.location}</span>}
               </p>
             </div>
-            <button type="button" className={btnSecondary} onClick={() => setEditing(ev)}><Pencil size={15} /> Edit</button>
-            <button type="button" className={btnSecondary} disabled={busy === ev._id} onClick={() => remove(ev)} aria-label={`Delete ${ev.title}`}>
+            <button type="button" className={btnSecondary} onClick={() => setEditing(ev)}><Pencil size={15} /> {tc("edit")}</button>
+            <button type="button" className={btnSecondary} disabled={busy === ev._id} onClick={() => remove(ev)} aria-label={t("deleteLabel", { title: ev.title })}>
               {busy === ev._id ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
             </button>
           </li>
@@ -195,8 +200,8 @@ export default function EventsTab() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-600 max-w-xl">Open days, olympiads, meetings: upcoming events appear on your school&apos;s home page.</p>
-        <button type="button" className={btnPrimary} onClick={() => setEditing("new")}><Plus size={16} /> New event</button>
+        <p className="text-sm text-ink-600 max-w-xl">{t("lead")}</p>
+        <button type="button" className={btnPrimary} onClick={() => setEditing("new")}><Plus size={16} /> {t("new")}</button>
       </div>
       <ErrorBanner message={error} />
       {!data ? (
@@ -204,12 +209,12 @@ export default function EventsTab() {
       ) : data.upcoming.length + data.past.length === 0 ? (
         <div className="bg-white rounded-2xl border border-ink-200 p-10 text-center space-y-2">
           <CalendarDays className="mx-auto text-ink-400" size={32} />
-          <p className="text-sm text-ink-600">No events yet.</p>
+          <p className="text-sm text-ink-600">{t("empty")}</p>
         </div>
       ) : (
         <>
-          {list(data.upcoming, "Upcoming")}
-          {list(data.past, "Past", true)}
+          {list(data.upcoming, t("upcoming"))}
+          {list(data.past, t("past"), true)}
         </>
       )}
     </div>

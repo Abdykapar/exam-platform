@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { Check, ChevronLeft, ExternalLink, Loader2, Send, Trash2, Undo2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, type ImageRef, type MySchool } from "@/lib/api";
 import { contentApi, type Post, type PostInput } from "@/lib/school-content-api";
 import { schoolUrl } from "@/lib/site";
@@ -27,6 +28,8 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
   const isNew = id === "new";
   const router = useRouter();
+  const t = useTranslations("schoolAdmin.post");
+  const tc = useTranslations("schoolAdmin.common");
   const [mine, setMine] = useState<MySchool | null>(null);
   const [post, setPost] = useState<Post | null>(null);
   const [form, setForm] = useState<Form>(toForm(null));
@@ -46,8 +49,8 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
         if (p) { setPost(p.data.post); setForm(toForm(p.data.post)); }
         setLoaded(true);
       })
-      .catch(err => setError(errMsg(err, "Failed to load the post")));
-  }, [id, isNew]);
+      .catch(err => setError(errMsg(err, t("loadFailed"))));
+  }, [id, isNew, t]);
 
   // Unsaved changes: ask before the tab closes
   useEffect(() => {
@@ -68,7 +71,7 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
 
   /** Saves the form; returns the saved post. */
   const save = async (): Promise<Post> => {
-    if (!form.title.trim()) throw new Error("Give the post a title");
+    if (!form.title.trim()) throw new Error(t("needTitle"));
     const body: PostInput = { title: form.title.trim(), excerpt: form.excerpt, contentHtml: form.contentHtml };
     if (coverChanged || !post) body.cover = form.cover?.upload ?? null;
     const res = post
@@ -88,13 +91,13 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
     setNotice("");
     try {
       if (action === "delete") {
-        if (!post || !confirm("Delete this post? This can't be undone.")) return;
+        if (!post || !confirm(t("confirmDelete"))) return;
         await contentApi.posts.remove(post._id);
         setDirty(false);
         router.push("/admin/school?tab=news");
         return;
       }
-      if (action === "unpublish" && !confirm("Take this post off the site? It becomes a draft.")) return;
+      if (action === "unpublish" && !confirm(t("confirmUnpublish"))) return;
       const saved = action === "unpublish" || action === "reject" ? post! : await save();
       const done = {
         save: async () => ({ data: { post: saved } }),
@@ -108,14 +111,14 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
       setRejecting(false);
       setNote("");
       setNotice({
-        save: "Saved",
-        submit: "Sent for review. The school's owner will be notified.",
-        publish: "Published on your school's site",
-        reject: "Sent back to the author with your note",
-        unpublish: "Taken off the site",
+        save: t("noticeSave"),
+        submit: t("noticeSubmit"),
+        publish: t("noticePublish"),
+        reject: t("noticeReject"),
+        unpublish: t("noticeUnpublish"),
       }[action]);
     } catch (err) {
-      setError(errMsg(err, "Something went wrong"));
+      setError(errMsg(err, t("failed")));
     } finally {
       setBusy(null);
     }
@@ -123,7 +126,7 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
 
   const back = (
     <Link href="/admin/school?tab=news" className="inline-flex items-center gap-1 text-sm text-ink-600 hover:text-brand-600">
-      <ChevronLeft size={15} /> News
+      <ChevronLeft size={15} /> {t("back")}
     </Link>
   );
 
@@ -140,56 +143,56 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
       <div>
         {back}
         <div className="flex flex-wrap items-center justify-between gap-3 mt-2">
-          <h1 className="text-[28px] font-extrabold tracking-tight text-ink-900">{isNew && !post ? "New post" : "Edit post"}</h1>
+          <h1 className="text-[28px] font-extrabold tracking-tight text-ink-900">{isNew && !post ? t("newTitle") : t("editTitle")}</h1>
           <div className="flex items-center gap-2">
             <PostStatusBadge status={status} />
             {status === "published" && post && subdomain && (
               <a href={`${schoolUrl(subdomain)}/news/${post.slug}`} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
-                <ExternalLink size={15} /> View on site
+                <ExternalLink size={15} /> {tc("viewOnSite")}
               </a>
             )}
           </div>
         </div>
         {post && (
           <p className="text-sm text-ink-600 mt-1">
-            {isOwner && authorName && <>By {authorName} · </>}
-            Last saved {formatDateTime(post.updatedAt)}
+            {isOwner && authorName && <>{t("by", { name: authorName })} · </>}
+            {t("lastSaved", { date: formatDateTime(post.updatedAt) })}
           </p>
         )}
       </div>
 
       {status === "rejected" && post?.reviewNote && (
         <div className="px-4 py-3 border rounded-xl text-sm bg-red-50 border-red-200 text-red-800">
-          <p className="font-bold">Sent back for changes</p>
+          <p className="font-bold">{t("sentBack")}</p>
           <p className="whitespace-pre-line mt-1">{post.reviewNote}</p>
         </div>
       )}
       {status === "published" && !isOwner && (
         <p className="px-4 py-3 border rounded-xl text-sm bg-amber-50 border-amber-200 text-amber-800">
-          This post is on the site. If you save changes, it is taken off the site until the owner approves it again.
+          {t("publishedNote")}
         </p>
       )}
       {status === "pending" && !isOwner && (
         <p className="px-4 py-3 border rounded-xl text-sm bg-amber-50 border-amber-200 text-amber-800">
-          Waiting for the owner&apos;s review. You can still make changes.
+          {t("pendingNote")}
         </p>
       )}
 
       <ErrorBanner message={error} />
 
       <div className="bg-white rounded-2xl border border-ink-200 p-6 space-y-5">
-        <Field label="Title">
+        <Field label={t("title")}>
           <input className={`${inputCls} text-lg font-bold`} value={form.title} maxLength={200} required
-            onChange={e => set("title", e.target.value)} placeholder="What happened?" />
+            onChange={e => set("title", e.target.value)} placeholder={t("titlePlaceholder")} />
         </Field>
-        <ImagePicker label="Cover photo" value={form.cover} purpose="post" aspect={16 / 9} maxWidth={1920}
+        <ImagePicker label={t("cover")} value={form.cover} purpose="post" aspect={16 / 9} maxWidth={1920}
           onChange={img => { set("cover", img); setCoverChanged(true); }} onError={setError} />
         <div className="space-y-1.5">
-          <span className="block text-[13px] font-bold text-ink-600">Text</span>
-          <RichTextEditor key={post?._id ?? "new"} label="Post text" initialHtml={form.contentHtml}
+          <span className="block text-[13px] font-bold text-ink-600">{t("text")}</span>
+          <RichTextEditor key={post?._id ?? "new"} label={t("textLabel")} initialHtml={form.contentHtml}
             onChange={html => set("contentHtml", html)} onError={setError} />
         </div>
-        <Field label="Short summary (optional)" hint="Shown in news lists. Leave empty to use the start of the text.">
+        <Field label={t("summary")} hint={t("summaryHint")}>
           <textarea className={`${inputCls} min-h-20`} value={form.excerpt} maxLength={300}
             onChange={e => set("excerpt", e.target.value)} />
         </Field>
@@ -197,15 +200,15 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
 
       {rejecting && (
         <div className="bg-white rounded-2xl border border-ink-200 p-5 space-y-3">
-          <Field label="What should the author change?">
+          <Field label={t("changeLabel")}>
             <textarea className={`${inputCls} min-h-24`} value={note} maxLength={500} autoFocus
               onChange={e => setNote(e.target.value)} />
           </Field>
           <div className="flex gap-2">
             <button type="button" className={btnPrimary} disabled={!note.trim() || !!busy} onClick={() => run("reject")}>
-              {spinner("reject")} Send back
+              {spinner("reject")} {t("sendBack")}
             </button>
-            <button type="button" className={btnSecondary} onClick={() => setRejecting(false)}>Cancel</button>
+            <button type="button" className={btnSecondary} onClick={() => setRejecting(false)}>{tc("cancel")}</button>
           </div>
         </div>
       )}
@@ -215,21 +218,21 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
           <>
             {status !== "published" && (
               <button type="button" className={btnPrimary} disabled={!!busy} onClick={() => run("publish")}>
-                {spinner("publish") || <Check size={16} />} Publish
+                {spinner("publish") || <Check size={16} />} {t("publish")}
               </button>
             )}
             <button type="button" className={status === "published" ? btnPrimary : btnSecondary} disabled={!!busy} onClick={() => run("save")}>
-              {spinner("save")} {status === "published" ? "Save changes" : status === "draft" ? "Save draft" : "Save"}
+              {spinner("save")} {status === "published" ? t("saveChanges") : status === "draft" ? t("saveDraft") : tc("save")}
             </button>
             {/* Only teachers' posts wait for review: the owner publishes their own */}
             {status === "pending" && !rejecting && (
               <button type="button" className={btnSecondary} disabled={!!busy} onClick={() => setRejecting(true)}>
-                <Undo2 size={16} /> Send back
+                <Undo2 size={16} /> {t("sendBack")}
               </button>
             )}
             {status === "published" && (
               <button type="button" className={btnSecondary} disabled={!!busy} onClick={() => run("unpublish")}>
-                {spinner("unpublish")} Unpublish
+                {spinner("unpublish")} {t("unpublish")}
               </button>
             )}
           </>
@@ -237,23 +240,23 @@ export default function PostEditorPage({ params }: { params: Promise<{ id: strin
           <>
             {(status === "draft" || status === "rejected") && (
               <button type="button" className={btnPrimary} disabled={!!busy} onClick={() => run("submit")}>
-                {spinner("submit") || <Send size={16} />} Send for review
+                {spinner("submit") || <Send size={16} />} {t("sendForReview")}
               </button>
             )}
             <button type="button" className={status === "draft" || status === "rejected" ? btnSecondary : btnPrimary}
               disabled={!!busy} onClick={() => run("save")}>
-              {spinner("save")} {status === "draft" || status === "rejected" ? "Save draft" : "Save changes"}
+              {spinner("save")} {status === "draft" || status === "rejected" ? t("saveDraft") : t("saveChanges")}
             </button>
             {status === "published" && (
               <button type="button" className={btnSecondary} disabled={!!busy} onClick={() => run("unpublish")}>
-                {spinner("unpublish")} Unpublish
+                {spinner("unpublish")} {t("unpublish")}
               </button>
             )}
           </>
         )}
         {post && (
           <button type="button" className={`${btnSecondary} ml-auto text-red-700`} disabled={!!busy} onClick={() => run("delete")}>
-            {spinner("delete") || <Trash2 size={16} />} Delete
+            {spinner("delete") || <Trash2 size={16} />} {t("delete")}
           </button>
         )}
         {notice && <span role="status" className="flex items-center gap-1 text-sm text-brand-700 font-semibold"><Check size={15} /> {notice}</span>}

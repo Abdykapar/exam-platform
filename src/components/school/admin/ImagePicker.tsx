@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import clsx from "clsx";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ImageRef } from "@/lib/api";
 import { contentApi, type UploadedImage } from "@/lib/school-content-api";
 import { btnSecondary } from "@/components/admin/ui";
@@ -28,12 +29,14 @@ export default function ImagePicker({ label, value, purpose, aspect, maxWidth, r
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const t = useTranslations("schoolAdmin.images");
+  const tc = useTranslations("schoolAdmin.common");
 
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (!isImageFile(f)) return onError("Choose an image file (JPEG, PNG or WebP).");
+    if (!isImageFile(f)) return onError(tc("imageOnly"));
     setFile(f);
   };
 
@@ -51,22 +54,22 @@ export default function ImagePicker({ label, value, purpose, aspect, maxWidth, r
         style={round ? undefined : { aspectRatio: String(aspect) }}>
         {value
           ? <img src={round ? value.smallUrl : value.url} alt="" className="w-full h-full object-cover" />
-          : <span className="text-xs text-ink-600 px-2 text-center">No image</span>}
+          : <span className="text-xs text-ink-600 px-2 text-center">{t("noImage")}</span>}
       </div>
       <div className="flex flex-wrap gap-2">
         <input ref={input} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1}
-          aria-label={`Upload ${label.toLowerCase()}`} onChange={pick} />
+          aria-label={t("uploadImage", { label })} onChange={pick} />
         <button type="button" className={btnSecondary} onClick={() => input.current?.click()}>
-          <ImagePlus size={16} /> {value ? "Replace" : "Upload"}
+          <ImagePlus size={16} /> {value ? tc("replace") : tc("upload")}
         </button>
         {value && (
           <button type="button" className={btnSecondary} onClick={() => onChange(null)}>
-            <Trash2 size={16} /> Remove
+            <Trash2 size={16} /> {tc("remove")}
           </button>
         )}
       </div>
       {file && (
-        <ImageCropDialog file={file} title={`Crop the ${label.toLowerCase()}`} aspect={aspect} maxWidth={maxWidth}
+        <ImageCropDialog file={file} title={t("cropImage", { label })} aspect={aspect} maxWidth={maxWidth}
           onCancel={() => setFile(null)} onDone={upload} />
       )}
     </div>

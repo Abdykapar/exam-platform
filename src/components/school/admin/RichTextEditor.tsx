@@ -8,6 +8,7 @@ import {
   Bold, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Loader2, Minus, Quote, Redo2,
   Strikethrough, Underline, Undo2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { contentApi } from "@/lib/school-content-api";
 import { shrinkImage } from "@/lib/resize-image";
 import { errMsg } from "@/components/admin/ui";
@@ -34,6 +35,8 @@ function ToolButton({ label, active = false, disabled = false, onClick, children
 function Toolbar({ editor, onError }: { editor: Editor; onError: (m: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const t = useTranslations("schoolAdmin.editor");
+  const tc = useTranslations("schoolAdmin.common");
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -55,7 +58,7 @@ function Toolbar({ editor, onError }: { editor: Editor; onError: (m: string) => 
 
   const setLink = () => {
     const current = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Link address (leave empty to remove the link)", current ?? "https://");
+    const url = window.prompt(t("linkPrompt"), current ?? "https://");
     if (url === null) return;
     const href = url.trim();
     if (!href || href === "https://") return chain().extendMarkRange("link").unsetLink().run();
@@ -67,41 +70,41 @@ function Toolbar({ editor, onError }: { editor: Editor; onError: (m: string) => 
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!isImageFile(file)) return onError("Choose an image file (JPEG, PNG or WebP).");
+    if (!isImageFile(file)) return onError(tc("imageOnly"));
     setUploading(true);
     try {
       const res = await contentApi.uploadImage("post", await shrinkImage(file), file.name);
       chain().setImage({ src: res.data.image.url, alt: "" }).run();
     } catch (err) {
-      onError(errMsg(err, "Failed to upload the image"));
+      onError(errMsg(err, tc("uploadImageFailed")));
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5 p-1.5 border-b border-ink-200 bg-ink-50 rounded-t-xl sticky top-0 z-10">
-      <ToolButton label="Heading" active={s.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2 size={18} /></ToolButton>
-      <ToolButton label="Subheading" active={s.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}><Heading3 size={18} /></ToolButton>
+    <div role="toolbar" aria-label={t("toolbar")} className="flex flex-wrap items-center gap-0.5 p-1.5 border-b border-ink-200 bg-ink-50 rounded-t-xl sticky top-0 z-10">
+      <ToolButton label={t("heading")} active={s.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2 size={18} /></ToolButton>
+      <ToolButton label={t("subheading")} active={s.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}><Heading3 size={18} /></ToolButton>
       <span className="w-px h-6 bg-ink-200 mx-1" aria-hidden="true" />
-      <ToolButton label="Bold" active={s.bold} onClick={() => chain().toggleBold().run()}><Bold size={17} /></ToolButton>
-      <ToolButton label="Italic" active={s.italic} onClick={() => chain().toggleItalic().run()}><Italic size={17} /></ToolButton>
-      <ToolButton label="Underline" active={s.underline} onClick={() => chain().toggleUnderline().run()}><Underline size={17} /></ToolButton>
-      <ToolButton label="Strikethrough" active={s.strike} onClick={() => chain().toggleStrike().run()}><Strikethrough size={17} /></ToolButton>
+      <ToolButton label={t("bold")} active={s.bold} onClick={() => chain().toggleBold().run()}><Bold size={17} /></ToolButton>
+      <ToolButton label={t("italic")} active={s.italic} onClick={() => chain().toggleItalic().run()}><Italic size={17} /></ToolButton>
+      <ToolButton label={t("underline")} active={s.underline} onClick={() => chain().toggleUnderline().run()}><Underline size={17} /></ToolButton>
+      <ToolButton label={t("strike")} active={s.strike} onClick={() => chain().toggleStrike().run()}><Strikethrough size={17} /></ToolButton>
       <span className="w-px h-6 bg-ink-200 mx-1" aria-hidden="true" />
-      <ToolButton label="Bulleted list" active={s.bullet} onClick={() => chain().toggleBulletList().run()}><List size={18} /></ToolButton>
-      <ToolButton label="Numbered list" active={s.ordered} onClick={() => chain().toggleOrderedList().run()}><ListOrdered size={18} /></ToolButton>
-      <ToolButton label="Quote" active={s.quote} onClick={() => chain().toggleBlockquote().run()}><Quote size={17} /></ToolButton>
-      <ToolButton label="Divider" onClick={() => chain().setHorizontalRule().run()}><Minus size={18} /></ToolButton>
+      <ToolButton label={t("bullet")} active={s.bullet} onClick={() => chain().toggleBulletList().run()}><List size={18} /></ToolButton>
+      <ToolButton label={t("ordered")} active={s.ordered} onClick={() => chain().toggleOrderedList().run()}><ListOrdered size={18} /></ToolButton>
+      <ToolButton label={t("quote")} active={s.quote} onClick={() => chain().toggleBlockquote().run()}><Quote size={17} /></ToolButton>
+      <ToolButton label={t("divider")} onClick={() => chain().setHorizontalRule().run()}><Minus size={18} /></ToolButton>
       <span className="w-px h-6 bg-ink-200 mx-1" aria-hidden="true" />
-      <ToolButton label="Link" active={s.link} onClick={setLink}><Link2 size={17} /></ToolButton>
-      <input ref={input} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-label="Insert image" onChange={addImage} />
-      <ToolButton label="Insert image" disabled={uploading} onClick={() => input.current?.click()}>
+      <ToolButton label={t("link")} active={s.link} onClick={setLink}><Link2 size={17} /></ToolButton>
+      <input ref={input} type="file" accept="image/*,.heic,.heif" className="sr-only" tabIndex={-1} aria-label={t("insertImage")} onChange={addImage} />
+      <ToolButton label={t("insertImage")} disabled={uploading} onClick={() => input.current?.click()}>
         {uploading ? <Loader2 size={17} className="animate-spin" /> : <ImagePlus size={17} />}
       </ToolButton>
       <span className="flex-1" />
-      <ToolButton label="Undo" disabled={!s.undo} onClick={() => chain().undo().run()}><Undo2 size={17} /></ToolButton>
-      <ToolButton label="Redo" disabled={!s.redo} onClick={() => chain().redo().run()}><Redo2 size={17} /></ToolButton>
+      <ToolButton label={t("undo")} disabled={!s.undo} onClick={() => chain().undo().run()}><Undo2 size={17} /></ToolButton>
+      <ToolButton label={t("redo")} disabled={!s.redo} onClick={() => chain().redo().run()}><Redo2 size={17} /></ToolButton>
     </div>
   );
 }

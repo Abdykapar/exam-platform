@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("meta"))("teach") };
 }
 
-// TODO(i18n): the teacher/admin area is still English-only; its strings are not in messages/*.json yet.
+// TODO(i18n): the sidebar and /admin/school are translated; the other admin pages are still English-only.
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return <AdminShell>{children}</AdminShell>;
 }
