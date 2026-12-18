@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ExternalLink, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { contentApi, type Album, type AlbumPhoto } from "@/lib/school-content-api";
 import { shrinkImage } from "@/lib/resize-image";
 import { schoolUrl } from "@/lib/site";
@@ -127,7 +127,7 @@ export default function AlbumPage({ params }: { params: Promise<{ id: string }> 
         setAlbum(a => a && { ...a, photos: [...a.photos, res.data.photo] });
       } catch (err) {
         failed.push(`${file.name}: ${errMsg(err, t("uploadFailed"))}`);
-        if (err instanceof Error && /up to \d+ photos/.test(err.message)) break;
+        if (err instanceof ApiError && err.code === "album_full") break;
       }
       setProgress({ done: i + 1, total: files.length });
     }

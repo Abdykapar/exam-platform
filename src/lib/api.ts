@@ -27,7 +27,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status >= 500) console.error(`[api] ${path} → ${res.status}`, data);
-    throw new ApiError(data.message || "Request failed", res.status);
+    throw new ApiError(data.message || "Request failed", res.status, data.code);
   }
   return data;
 }
@@ -50,14 +50,15 @@ export async function upload<T>(path: string, form: FormData): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status >= 500) console.error(`[api] ${path} → ${res.status}`, data);
-    throw new ApiError(data.message || "Request failed", res.status);
+    throw new ApiError(data.message || "Request failed", res.status, data.code);
   }
   return data;
 }
 
 /** status 0 = network failure. 4xx messages come from the API and are meant for users; 0 and 5xx are not. */
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  /** code: set on errors the UI reacts to, since the message is in the user's language. */
+  constructor(message: string, public status: number, public code?: string) {
     super(message);
   }
 }
