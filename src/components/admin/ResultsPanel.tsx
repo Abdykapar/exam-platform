@@ -1,24 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Download, Loader2, Minus, Search, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, download, type Mark, type ResultRow, type ResultSort, type ResultsPage, type ResultsSummary } from "@/lib/api";
 import { fileSafe, formatDuration } from "@/lib/format";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, inputCls } from "./ui";
 
 const PAGE_SIZE = 50;
 
-const STATUS_LABEL: Record<ResultRow["status"], string> = {
-  in_progress: "In progress",
-  submitted: "Submitted",
-  timed_out: "Timed out",
-  auto_submitted: "Auto-submitted",
+/** title: key under adminResults.mark */
+const MARK_CELL: Record<Exclude<Mark, null>, { cls: string; icon: React.ReactNode }> = {
+  correct: { cls: "bg-brand-50 text-brand-600", icon: <Check size={14} /> },
+  wrong: { cls: "bg-red-50 text-red-500", icon: <X size={14} /> },
+  blank: { cls: "bg-ink-50 text-ink-400", icon: <Minus size={14} /> },
 };
 
-const MARK_CELL: Record<Exclude<Mark, null>, { cls: string; icon: React.ReactNode; title: string }> = {
-  correct: { cls: "bg-brand-50 text-brand-600", icon: <Check size={14} />, title: "Correct" },
-  wrong: { cls: "bg-red-50 text-red-500", icon: <X size={14} />, title: "Wrong" },
-  blank: { cls: "bg-ink-50 text-ink-400", icon: <Minus size={14} />, title: "Not answered" },
-};
+type RowStatus = ResultRow["status"];
 
 const dateTime = (iso?: string) =>
   iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -34,17 +31,18 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
   const [sort, setSort] = useState<ResultSort>("recent");
   const [exporting, setExporting] = useState(false);
   const [page, setPage] = useState(1);
+  const t = useTranslations("adminResults");
 
   useEffect(() => {
     api.instructor.exams.resultsSummary(examId)
       .then(res => setSummary(res.data))
-      .catch(err => setError(errMsg(err, "Failed to load results")));
-  }, [examId]);
+      .catch(err => setError(errMsg(err, t("loadFailed"))));
+  }, [examId, t]);
 
   // Wait for a pause in typing before searching
   useEffect(() => {
-    const t = setTimeout(() => { setSearch(query.trim()); setPage(1); }, 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => { setSearch(query.trim()); setPage(1); }, 300);
+    return () => clearTimeout(timer);
   }, [query]);
 
   // The page on screen stays until the next one arrives
@@ -54,18 +52,18 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
     let stale = false;
     api.instructor.exams.results(examId, { page, limit: PAGE_SIZE, search, sort })
       .then(res => { if (!stale) setData(res.data); })
-      .catch(err => { if (!stale) setError(errMsg(err, "Failed to load results")); })
+      .catch(err => { if (!stale) setError(errMsg(err, t("loadFailed"))); })
       .finally(() => { if (!stale) setLoadedKey(`${examId}|${page}|${search}|${sort}`); });
     return () => { stale = true; };
-  }, [examId, page, search, sort]);
+  }, [examId, page, search, sort, t]);
 
   const exportXlsx = async () => {
     setExporting(true);
     setError("");
     try {
-      await download(api.instructor.exams.resultsXlsxPath(examId), `${fileSafe(examTitle) || "exam"}-results.xlsx`);
+      await download(api.instructor.exams.resultsXlsxPath(examId), `${fileSafe(examTitle) || "exam"}-${t("fileSuffix")}.xlsx`);
     } catch (err) {
-      setError(errMsg(err, "Export failed"));
+      setError(errMsg(err, t("exportFailed")));
     } finally {
       setExporting(false);
     }
@@ -81,7 +79,7 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
   if (!summary.attempts) {
     return (
       <div className="bg-white rounded-2xl border border-ink-200 p-10 text-center text-sm text-ink-600">
-        No results yet. They appear here as students finish the exam.
+        {t("none")}
       </div>
     );
   }
@@ -92,10 +90,10 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          ["Students", students],
-          ["Finished attempts", finished],
-          ["Average score", avg == null ? "–" : `${avg}%`],
-          ["Passed", finished ? `${passed} / ${finished}` : "–"],
+          [t("students"), students],
+          [t("finished"), finished],
+          [t("average"), avg == null ? "–" : `${avg}%`],
+          [t("passed"), finished ? `${passed} / ${finished}` : "–"],
         ].map(([label, value]) => (
           <div key={label} className="bg-white rounded-xl border border-ink-200 p-3">
             <div className="text-xl font-extrabold text-ink-900">{value}</div>
@@ -107,15 +105,15 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-48">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
-          <input className={`${inputCls} pl-9`} placeholder="Search students" value={query} onChange={e => setQuery(e.target.value)} />
+          <input className={`${inputCls} pl-9`} placeholder={t("search")} value={query} onChange={e => setQuery(e.target.value)} />
         </div>
         <select className={`${inputCls} w-auto`} value={sort} onChange={e => { setSort(e.target.value as ResultSort); setPage(1); }}>
-          <option value="recent">Most recent</option>
-          <option value="name">By name</option>
-          <option value="score">By score</option>
+          <option value="recent">{t("sortRecent")}</option>
+          <option value="name">{t("sortName")}</option>
+          <option value="score">{t("sortScore")}</option>
         </select>
         <button onClick={exportXlsx} disabled={exporting} className={btnPrimary}>
-          {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Export to Excel
+          {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} {t("export")}
         </button>
       </div>
 
@@ -123,18 +121,18 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
         <table className="w-full text-sm whitespace-nowrap">
           <thead>
             <tr className="bg-ink-50 text-xs text-ink-600 text-left">
-              <th className="sticky left-0 bg-ink-50 px-4 py-2.5 font-semibold">Student</th>
-              <th className="px-3 py-2.5 font-semibold">Submitted</th>
-              <th className="px-3 py-2.5 font-semibold">Time</th>
-              <th className="px-3 py-2.5 font-semibold text-right">Score</th>
+              <th className="sticky left-0 bg-ink-50 px-4 py-2.5 font-semibold">{t("colStudent")}</th>
+              <th className="px-3 py-2.5 font-semibold">{t("colSubmitted")}</th>
+              <th className="px-3 py-2.5 font-semibold">{t("colTime")}</th>
+              <th className="px-3 py-2.5 font-semibold text-right">{t("colScore")}</th>
               {questions.map((q, i) => (
-                <th key={q._id} title={q.text} className="px-1 py-2.5 font-semibold text-center w-9">Q{i + 1}</th>
+                <th key={q._id} title={q.text} className="px-1 py-2.5 font-semibold text-center w-9">{t("q", { n: i + 1 })}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-ink-100">
             {!rows.length && (
-              <tr><td colSpan={4 + questions.length} className="px-4 py-8 text-center text-ink-400">No students match your search.</td></tr>
+              <tr><td colSpan={4 + questions.length} className="px-4 py-8 text-center text-ink-400">{t("noMatch")}</td></tr>
             )}
             {rows.map(r => {
               const done = r.status !== "in_progress";
@@ -143,14 +141,14 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
                   <td className="sticky left-0 bg-white px-4 py-2">
                     <div className="font-semibold text-ink-900">
                       {r.student.name}
-                      {r.attemptNumber > 1 && <span className="ml-1.5 text-xs font-medium text-ink-400">attempt {r.attemptNumber}</span>}
+                      {r.attemptNumber > 1 && <span className="ml-1.5 text-xs font-medium text-ink-400">{t("attemptN", { n: r.attemptNumber })}</span>}
                     </div>
-                    <div className="text-xs text-ink-400">{r.student.isGuest ? "Guest" : r.student.email}</div>
+                    <div className="text-xs text-ink-400">{r.student.isGuest ? t("guest") : r.student.email}</div>
                   </td>
                   <td className="px-3 py-2 text-ink-600">
-                    {done ? dateTime(r.submittedAt) : <span className="text-ink-600 font-semibold">In progress</span>}
+                    {done ? dateTime(r.submittedAt) : <span className="text-ink-600 font-semibold">{t("status.in_progress")}</span>}
                     {r.status === "timed_out" || r.status === "auto_submitted" ? (
-                      <div className="text-xs text-amber-600">{STATUS_LABEL[r.status]}</div>
+                      <div className="text-xs text-amber-600">{t(`status.${r.status as RowStatus}`)}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-2 text-ink-600">{done ? formatDuration(r.timeTakenSeconds) : ""}</td>
@@ -166,7 +164,7 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
                     const m = r.marks[qi];
                     const cell = m ? MARK_CELL[m] : null;
                     return (
-                      <td key={q._id} className="px-1 py-2 text-center" title={cell ? `Q${qi + 1}: ${cell.title}` : undefined}>
+                      <td key={q._id} className="px-1 py-2 text-center" title={m ? t("qMark", { n: qi + 1, mark: t(`mark.${m}`) }) : undefined}>
                         {cell && <span className={`inline-flex w-7 h-7 items-center justify-center rounded-md ${cell.cls}`}>{cell.icon}</span>}
                       </td>
                     );
@@ -178,7 +176,7 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
           {finished > 0 && (
             <tfoot>
               <tr className="bg-ink-50 text-xs text-ink-600 border-t border-ink-200">
-                <td className="sticky left-0 bg-ink-50 px-4 py-2 font-semibold" colSpan={4}>% answered correctly</td>
+                <td className="sticky left-0 bg-ink-50 px-4 py-2 font-semibold" colSpan={4}>{t("pctCorrect")}</td>
                 {pctCorrect.map((p, qi) => (
                   <td key={qi} className={`px-1 py-2 text-center font-semibold ${p != null && p < 50 ? "text-red-600" : ""}`}>
                     {p == null ? "" : p}
@@ -192,20 +190,20 @@ export default function ResultsPanel({ examId, examTitle }: { examId: string; ex
       {total > PAGE_SIZE && (
         <div className="flex items-center justify-between gap-2 text-sm text-ink-600">
           <span>
-            {(current - 1) * PAGE_SIZE + 1}–{Math.min(current * PAGE_SIZE, total)} of {total}
+            {t("range", { from: (current - 1) * PAGE_SIZE + 1, to: Math.min(current * PAGE_SIZE, total), total })}
           </span>
           <div className="flex items-center gap-2">
-            <button onClick={() => setPage(current - 1)} disabled={current === 1 || loading} className={btnSecondary} aria-label="Previous page">
+            <button onClick={() => setPage(current - 1)} disabled={current === 1 || loading} className={btnSecondary} aria-label={t("prev")}>
               <ChevronLeft size={16} />
             </button>
-            <span className="font-semibold text-ink-900">Page {current} of {pages}</span>
-            <button onClick={() => setPage(current + 1)} disabled={current === pages || loading} className={btnSecondary} aria-label="Next page">
+            <span className="font-semibold text-ink-900">{t("pageOf", { page: current, pages })}</span>
+            <button onClick={() => setPage(current + 1)} disabled={current === pages || loading} className={btnSecondary} aria-label={t("next")}>
               <ChevronRight size={16} />
             </button>
           </div>
         </div>
       )}
-      <p className="text-xs text-ink-400">Hover a question number to see the question. Answers are matched to questions even when the order was shuffled.</p>
+      <p className="text-xs text-ink-400">{t("hint")}</p>
     </div>
   );
 }

@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { api, DEFAULT_PROCTORING, SHOW_ANSWERS_LABELS, type Category, type Difficulty, type ExamInput, type ExamOwner, type InstructorExam, type School, type ShowAnswers } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { api, DEFAULT_PROCTORING, type Category, type Difficulty, type ExamInput, type ExamOwner, type InstructorExam, type School, type ShowAnswers } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { btnPrimary, ErrorBanner, errMsg, Field, inputCls } from "./ui";
 
 const DIFFICULTIES: Difficulty[] = ["Beginner", "Intermediate", "Advanced"];
+const SHOW_ANSWERS: ShowAnswers[] = ["never", "after_submit", "after_end"];
 
 /** ISO → value for <input type="datetime-local"> (local time, no seconds). */
 function toLocalInput(iso?: string | null) {
@@ -114,6 +116,8 @@ export default function ExamForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const { user } = useAuth();
+  const t = useTranslations("examForm");
+  const tl = useTranslations("levels");
   const [school, setSchool] = useState<School | null>(null);
   /** Was a school exam when loaded: it can't be made personal. */
   const lockedToSchool = initial?.owner === "school";
@@ -132,8 +136,8 @@ export default function ExamForm({
   useEffect(() => {
     api.categories.list()
       .then(res => setCategories(res.data.categories))
-      .catch(err => setError(errMsg(err, "Failed to load categories")));
-  }, []);
+      .catch(err => setError(errMsg(err, t("loadCategoriesFailed"))));
+  }, [t]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setSaved(false);
@@ -144,10 +148,10 @@ export default function ExamForm({
     e.preventDefault();
     setError("");
     if (form.startsAt && form.endsAt && new Date(form.endsAt) <= new Date(form.startsAt)) {
-      return setError("The end date must be after the start date.");
+      return setError(t("endAfterStart"));
     }
     if (form.showAnswers === "after_end" && !form.endsAt) {
-      return setError("Set an end date to show answers after the exam ends.");
+      return setError(t("needEndForAnswers"));
     }
     setSaving(true);
     try {
@@ -159,7 +163,7 @@ export default function ExamForm({
         duration: Number(form.duration),
         passingScore: Number(form.passingScore),
         emoji: form.emoji.trim() || "📝",
-        tags: form.tags.split(",").map(t => t.trim()).filter(Boolean),
+        tags: form.tags.split(",").map(x => x.trim()).filter(Boolean),
         shuffleQuestions: form.shuffleQuestions,
         shuffleOptions: form.shuffleOptions,
         questionsPerAttempt: form.useQuestionBank ? Number(form.questionsPerAttempt) : 0,
@@ -181,7 +185,7 @@ export default function ExamForm({
       });
       setSaved(true);
     } catch (err) {
-      setError(errMsg(err, "Failed to save exam"));
+      setError(errMsg(err, t("saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -192,48 +196,48 @@ export default function ExamForm({
       <ErrorBanner message={error} />
 
       <div className="grid sm:grid-cols-[1fr_90px] gap-4">
-        <Field label="Title">
+        <Field label={t("title")}>
           <input className={inputCls} value={form.title} onChange={e => set("title", e.target.value)}
-            required minLength={3} maxLength={120} placeholder="e.g. Algebra Fundamentals" />
+            required minLength={3} maxLength={120} placeholder={t("titlePlaceholder")} />
         </Field>
-        <Field label="Emoji">
+        <Field label={t("emoji")}>
           <input className={`${inputCls} text-center`} value={form.emoji} onChange={e => set("emoji", e.target.value)} maxLength={8} />
         </Field>
       </div>
 
-      <Field label="Description">
+      <Field label={t("description")}>
         <textarea className={`${inputCls} min-h-24`} value={form.description} onChange={e => set("description", e.target.value)}
-          maxLength={2000} placeholder="What does this exam cover, and who is it for?" />
+          maxLength={2000} placeholder={t("descriptionPlaceholder")} />
       </Field>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Category">
+        <Field label={t("category")}>
           <select className={inputCls} value={form.category} onChange={e => set("category", e.target.value)} required>
-            <option value="" disabled>{categories ? "Choose a category" : "Loading…"}</option>
+            <option value="" disabled>{categories ? t("chooseCategory") : t("loading")}</option>
             {categories?.map(c => <option key={c._id} value={c._id}>{c.emoji} {c.name}</option>)}
           </select>
           {categories?.length === 0 && (
             <span className="block text-xs text-amber-600 mt-1">
-              No categories yet. <Link href="/admin/categories" className="font-semibold underline">Create one first</Link>.
+              {t.rich("noCategories", { link: chunks => <Link href="/admin/categories" className="font-semibold underline">{chunks}</Link> })}
             </span>
           )}
         </Field>
-        <Field label="Difficulty">
+        <Field label={t("difficulty")}>
           <select className={inputCls} value={form.difficulty} onChange={e => set("difficulty", e.target.value as Difficulty)}>
-            {DIFFICULTIES.map(d => <option key={d}>{d}</option>)}
+            {DIFFICULTIES.map(d => <option key={d} value={d}>{tl(d)}</option>)}
           </select>
         </Field>
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4">
-        <Field label="Duration (minutes)" hint={form.perQuestionTiming ? "Sum of the question times" : undefined}>
+        <Field label={t("duration")} hint={form.perQuestionTiming ? t("durationSum") : undefined}>
           <input type="number" className={`${inputCls} disabled:bg-ink-50 disabled:text-ink-400`} value={form.duration}
             onChange={e => set("duration", e.target.value)} required min={1} max={600} disabled={form.perQuestionTiming} />
         </Field>
-        <Field label="Passing score (%)">
+        <Field label={t("passingScore")}>
           <input type="number" className={inputCls} value={form.passingScore} onChange={e => set("passingScore", e.target.value)} required min={0} max={100} />
         </Field>
-        <Field label="Max attempts" hint="0 = unlimited">
+        <Field label={t("maxAttempts")} hint={t("maxAttemptsHint")}>
           <input type="number" className={inputCls} value={form.maxAttempts} onChange={e => set("maxAttempts", e.target.value)} required min={0} max={100} />
         </Field>
       </div>
@@ -242,21 +246,19 @@ export default function ExamForm({
         <input type="checkbox" checked={form.maxAttempts === "1"} onChange={e => set("maxAttempts", e.target.checked ? "1" : "0")}
           className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
         <span>
-          Only one attempt per student
-          <span className="block text-xs text-ink-400">
-            Students can&apos;t retake the exam. Guests who join again with the same name count as the same student.
-          </span>
+          {t("oneAttempt")}
+          <span className="block text-xs text-ink-400">{t("oneAttemptHint")}</span>
         </span>
       </label>
 
-      <Field label="Topics / tags" hint="Comma-separated. Shown as “Topics Covered” on the exam page.">
-        <input className={inputCls} value={form.tags} onChange={e => set("tags", e.target.value)} placeholder="Equations, Fractions, Powers" />
+      <Field label={t("tags")} hint={t("tagsHint")}>
+        <input className={inputCls} value={form.tags} onChange={e => set("tags", e.target.value)} placeholder={t("tagsPlaceholder")} />
       </Field>
 
       <div className="flex flex-wrap gap-6">
         {([
-          ["shuffleQuestions", "Shuffle question order"],
-          ["shuffleOptions", "Shuffle answer options"],
+          ["shuffleQuestions", t("shuffleQuestions")],
+          ["shuffleOptions", t("shuffleOptions")],
         ] as const).map(([key, label]) => (
           <label key={key} className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer">
             <input type="checkbox" checked={form[key]} onChange={e => set(key, e.target.checked)}
@@ -271,15 +273,13 @@ export default function ExamForm({
           <input type="checkbox" checked={form.useQuestionBank} onChange={e => set("useQuestionBank", e.target.checked)}
             className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
           <span>
-            Random questions from a question bank
-            <span className="block text-xs text-ink-400">
-              Each student gets a different random set of questions from this exam. For example, write 50 questions and give each student 20.
-            </span>
+            {t("bank")}
+            <span className="block text-xs text-ink-400">{t("bankHint")}</span>
           </span>
         </label>
         {form.useQuestionBank && (
           <div className="pl-6 max-w-56">
-            <Field label="Questions per student">
+            <Field label={t("perStudent")}>
               <input type="number" className={inputCls} value={form.questionsPerAttempt}
                 onChange={e => set("questionsPerAttempt", e.target.value)} required min={1} max={1000} />
             </Field>
@@ -291,26 +291,24 @@ export default function ExamForm({
         <input type="checkbox" checked={form.perQuestionTiming} onChange={e => set("perQuestionTiming", e.target.checked)}
           className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
         <span>
-          Time limit per question
-          <span className="block text-xs text-ink-400">
-            Students see one question at a time with its own countdown, and can&apos;t go back. Set each question&apos;s time on the Questions tab.
-          </span>
+          {t("perQuestion")}
+          <span className="block text-xs text-ink-400">{t("perQuestionHint")}</span>
         </span>
       </label>
 
       <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
-        <legend className="px-1 text-sm font-semibold text-ink-900">Schedule</legend>
+        <legend className="px-1 text-sm font-semibold text-ink-900">{t("schedule")}</legend>
         <div className="grid sm:grid-cols-2 gap-4">
           {([
-            ["startsAt", "Opens", "Students can't start before this. Empty = open right away."],
-            ["endsAt", "Closes", "No new attempts after this, and unfinished attempts are submitted at this time. Empty = never closes."],
+            ["startsAt", t("opens"), t("opensHint")],
+            ["endsAt", t("closes"), t("closesHint")],
           ] as const).map(([key, label, hint]) => (
             <Field key={key} label={label} hint={hint}>
               <div className="flex gap-2">
                 <input type="datetime-local" className={inputCls} value={form[key]} onChange={e => set(key, e.target.value)} />
                 {form[key] && (
                   <button type="button" onClick={() => set(key, "")} className="text-xs font-semibold text-ink-600 hover:text-red-600 px-2">
-                    Clear
+                    {t("clear")}
                   </button>
                 )}
               </div>
@@ -320,37 +318,32 @@ export default function ExamForm({
       </fieldset>
 
       <fieldset className="border border-ink-200 rounded-xl p-4 space-y-4">
-        <legend className="px-1 text-sm font-semibold text-ink-900">What students see after the exam</legend>
+        <legend className="px-1 text-sm font-semibold text-ink-900">{t("afterExam")}</legend>
         <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
           <input type="checkbox" checked={form.showScore} onChange={e => set("showScore", e.target.checked)}
             className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
           <span>
-            Show their score
-            <span className="block text-xs text-ink-400">Score, number correct and pass/fail. You always see the results.</span>
+            {t("showScore")}
+            <span className="block text-xs text-ink-400">{t("showScoreHint")}</span>
           </span>
         </label>
-        <Field label="Show the correct answers"
-          hint={form.showAnswers === "after_end" && !form.endsAt
-            ? "Set a closing date above to use this."
-            : "Students always see their own answers. You can change this later, for exams already taken too."}>
+        <Field label={t("showAnswers")}
+          hint={form.showAnswers === "after_end" && !form.endsAt ? t("showAnswersNeedEnd") : t("showAnswersHint")}>
           <select className={inputCls} value={form.showAnswers} onChange={e => set("showAnswers", e.target.value as ShowAnswers)}>
-            {(Object.keys(SHOW_ANSWERS_LABELS) as ShowAnswers[]).map(k => <option key={k} value={k}>{SHOW_ANSWERS_LABELS[k]}</option>)}
+            {SHOW_ANSWERS.map(k => <option key={k} value={k}>{t(`answers.${k}`)}</option>)}
           </select>
         </Field>
       </fieldset>
 
       {(school || lockedToSchool) && (
         <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
-          <legend className="px-1 text-sm font-semibold text-ink-900">School</legend>
+          <legend className="px-1 text-sm font-semibold text-ink-900">{t("school")}</legend>
           {school && (
-            <Field label="Owner"
-              hint={lockedToSchool
-                ? "School exams stay with the school, also if you leave it."
-                : "School exams stay with the school if you leave it, and the school owner can edit them. Personal exams are only yours."}>
+            <Field label={t("owner")} hint={lockedToSchool ? t("ownerLockedHint") : t("ownerHint")}>
               <select className={`${inputCls} disabled:bg-ink-50 disabled:text-ink-400`} value={form.owner || "school"} disabled={lockedToSchool}
                 onChange={e => set("owner", e.target.value as ExamOwner)}>
                 <option value="school">{school.emoji} {school.name}</option>
-                <option value="personal">Personal (only me)</option>
+                <option value="personal">{t("personal")}</option>
               </select>
             </Field>
           )}
@@ -359,8 +352,8 @@ export default function ExamForm({
               <input type="checkbox" checked={form.showOnProfile} onChange={e => set("showOnProfile", e.target.checked)}
                 className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
               <span>
-                Show on the school&apos;s page
-                <span className="block text-xs text-ink-400">Listed on the school&apos;s public site once the exam is published.</span>
+                {t("showOnProfile")}
+                <span className="block text-xs text-ink-400">{t("showOnProfileHint")}</span>
               </span>
             </label>
           )}
@@ -368,35 +361,32 @@ export default function ExamForm({
       )}
 
       <fieldset className="border border-ink-200 rounded-xl p-4 space-y-3">
-        <legend className="px-1 text-sm font-semibold text-ink-900">Access</legend>
-        <Field label="Exam password (optional)"
-          hint="With a password, the exam is hidden from the catalog. Share the link; students enter their name and this password, no account needed.">
+        <legend className="px-1 text-sm font-semibold text-ink-900">{t("access")}</legend>
+        <Field label={t("password")} hint={t("passwordHint")}>
           <input className={inputCls} value={form.accessPassword} onChange={e => set("accessPassword", e.target.value)}
-            maxLength={64} placeholder="Leave empty for a public exam" autoComplete="off" />
+            maxLength={64} placeholder={t("passwordPlaceholder")} autoComplete="off" />
         </Field>
       </fieldset>
 
       <fieldset className="border border-ink-200 rounded-xl p-4 space-y-4">
-        <legend className="px-1 text-sm font-semibold text-ink-900">Proctoring</legend>
+        <legend className="px-1 text-sm font-semibold text-ink-900">{t("proctoring")}</legend>
         <label className="flex items-start gap-2 text-sm text-ink-900 cursor-pointer">
           <input type="checkbox" checked={form.proctoringEnabled} onChange={e => set("proctoringEnabled", e.target.checked)}
             className="w-4 h-4 mt-0.5 rounded accent-brand-600" />
           <span>
-            Exam mode (anti-cheating)
-            <span className="block text-xs text-ink-400">
-              Detects tab switching, leaving the window, extra monitors and copy/paste. Logs every event, and submits automatically after too many violations.
-            </span>
+            {t("examMode")}
+            <span className="block text-xs text-ink-400">{t("examModeHint")}</span>
           </span>
         </label>
         {form.proctoringEnabled && (
           <div className="grid sm:grid-cols-2 gap-4 items-start">
-            <Field label="Violations before auto-submit">
+            <Field label={t("maxViolations")}>
               <input type="number" className={inputCls} value={form.maxViolations} onChange={e => set("maxViolations", e.target.value)} required min={1} max={20} />
             </Field>
             <label className="flex items-center gap-2 text-sm text-ink-900 cursor-pointer sm:mt-8">
               <input type="checkbox" checked={form.requireFullscreen} onChange={e => set("requireFullscreen", e.target.checked)}
                 className="w-4 h-4 rounded accent-brand-600" />
-              Require fullscreen
+              {t("fullscreen")}
             </label>
           </div>
         )}
@@ -406,7 +396,7 @@ export default function ExamForm({
         <button type="submit" disabled={saving} className={btnPrimary}>
           {saving && <Loader2 size={16} className="animate-spin" />} {submitLabel}
         </button>
-        {saved && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> Saved</span>}
+        {saved && <span className="flex items-center gap-1 text-sm text-brand-600"><Check size={15} /> {t("saved")}</span>}
       </div>
     </form>
   );

@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import { CheckCircle, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, type OfflineSessionFull, type OfflineSheet } from "@/lib/api";
-import { answersToString, parseAnswerString } from "./answer-string";
+import { answersToString, parseAnswerString, type AnswerError } from "./answer-string";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, Field, inputCls } from "./ui";
 
 export default function SheetEntry({
@@ -27,6 +28,12 @@ export default function SheetEntry({
   const [lastSaved, setLastSaved] = useState<OfflineSheet | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const answersRef = useRef<HTMLInputElement>(null);
+  const t = useTranslations("paper");
+
+  const errorText = (err: AnswerError) =>
+    err.kind === "tooMany" ? t("err.tooMany", { entered: err.entered, total: err.total })
+      : err.kind === "notOption" ? t("err.notOption", { n: err.question, letters: err.letters, last: err.last })
+        : t("err.oneOnly", { n: err.question });
 
   const questions = questionsFor(variant);
   const parsed = useMemo(() => parseAnswerString(text, questions), [text, questions]);
@@ -51,7 +58,7 @@ export default function SheetEntry({
         nameRef.current?.focus();
       }
     } catch (err) {
-      setError(errMsg(err, "Failed to save sheet"));
+      setError(errMsg(err, t("saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -60,10 +67,10 @@ export default function SheetEntry({
   return (
     <form onSubmit={handleSubmit} className={`bg-white rounded-2xl p-5 space-y-4 ${editing ? "border-2 border-brand-200" : "border border-ink-200"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold text-ink-900">{editing ? `Edit sheet #${editing.number}` : "Enter answers from a sheet"}</h2>
+        <h2 className="font-bold text-ink-900">{editing ? t("editSheet", { number: editing.number }) : t("enterTitle")}</h2>
         {lastSaved && !editing && (
           <span className="flex items-center gap-1.5 text-sm text-brand-700">
-            <CheckCircle size={15} /> Saved #{lastSaved.number}{lastSaved.studentName && ` · ${lastSaved.studentName}`} · {lastSaved.score}%
+            <CheckCircle size={15} /> {t("savedSheet", { number: lastSaved.number })}{lastSaved.studentName && ` · ${lastSaved.studentName}`} · {lastSaved.score}%
           </span>
         )}
       </div>
@@ -71,7 +78,7 @@ export default function SheetEntry({
       <ErrorBanner message={error} />
 
       <div className="grid sm:grid-cols-[auto_1fr] gap-4">
-        <Field label="Version">
+        <Field label={t("versionLabel")}>
           <div className="flex gap-1.5">
             {session.variants.map(v => (
               <button key={v.letter} type="button" onClick={() => setVariant(v.letter)}
@@ -81,14 +88,14 @@ export default function SheetEntry({
             ))}
           </div>
         </Field>
-        <Field label="Student name (as written on the sheet)">
+        <Field label={t("student")}>
           <input ref={nameRef} className={inputCls} value={name} onChange={e => setName(e.target.value)} maxLength={120} autoFocus={!editing}
-            placeholder="Optional"
+            placeholder={t("optional")}
             onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); answersRef.current?.focus(); } }} />
         </Field>
       </div>
 
-      <Field label="Answers" hint={`One letter per question, e.g. BADC-A. Use spaces when a question has several answers, e.g. B AC D. "-" = blank.`}>
+      <Field label={t("answers")} hint={t("answersHint")}>
         <input ref={answersRef} className={`${inputCls} font-mono tracking-wider uppercase ${parsed.errors.length ? "border-red-300 focus:ring-red-400" : ""}`}
           value={text} onChange={e => setText(e.target.value)} spellCheck={false} autoComplete="off" placeholder="BADC-A…" />
       </Field>
@@ -96,13 +103,13 @@ export default function SheetEntry({
       {/* Live preview of how the answers were read */}
       <div>
         <div className="flex justify-between text-xs text-ink-600 mb-2">
-          <span>Preview · version {variant}</span>
-          <span>{answeredCount} of {questions.length} answered</span>
+          <span>{t("preview", { letter: variant })}</span>
+          <span>{t("answeredOf", { n: answeredCount, total: questions.length })}</span>
         </div>
         <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">
           {questions.map((q, i) => {
             const value = parsed.letters[i];
-            const bad = parsed.errors.some(err => err.startsWith(`Q${i + 1}:`));
+            const bad = parsed.errors.some(err => err.kind !== "tooMany" && err.question === i + 1);
             return (
               <div key={q._id} title={q.text}
                 className={`rounded-lg px-1.5 py-1 text-center border ${bad ? "border-red-300 bg-red-50 text-red-700" : value ? "border-brand-200 bg-brand-50 text-brand-800" : "border-ink-100 bg-ink-50 text-ink-400"}`}>
@@ -114,16 +121,16 @@ export default function SheetEntry({
         </div>
         {parsed.errors.length > 0 && (
           <ul className="mt-2 text-xs text-red-600 space-y-0.5">
-            {parsed.errors.map(err => <li key={err}>{err}</li>)}
+            {parsed.errors.map(err => <li key={errorText(err)}>{errorText(err)}</li>)}
           </ul>
         )}
       </div>
 
       <div className="flex gap-2">
         <button type="submit" disabled={saving || parsed.errors.length > 0} className={btnPrimary}>
-          {saving && <Loader2 size={16} className="animate-spin" />} {editing ? "Save changes" : "Save & next sheet"}
+          {saving && <Loader2 size={16} className="animate-spin" />} {editing ? t("saveChanges") : t("saveNext")}
         </button>
-        {onCancel && <button type="button" onClick={onCancel} disabled={saving} className={btnSecondary}>Cancel</button>}
+        {onCancel && <button type="button" onClick={onCancel} disabled={saving} className={btnSecondary}>{t("cancel")}</button>}
       </div>
     </form>
   );

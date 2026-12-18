@@ -10,11 +10,17 @@ interface SheetQuestion {
   options: string[];
 }
 
+/** A problem with the typed answers; the form words it in the page's language. */
+export type AnswerError =
+  | { kind: "tooMany"; entered: number; total: number }
+  | { kind: "notOption"; question: number; letters: string; last: string }
+  | { kind: "oneOnly"; question: number };
+
 export interface ParsedAnswers {
   answers: Answer[];
   /** Per question: the letters recognised, "" for blank */
   letters: string[];
-  errors: string[];
+  errors: AnswerError[];
 }
 
 /**
@@ -25,9 +31,9 @@ export function parseAnswerString(input: string, questions: SheetQuestion[]): Pa
   const normalised = [...input.toUpperCase()].map(ch => LOOKALIKES[ch] ?? ch).join("").trim();
   const tokens = !normalised ? [] : /[\s,;]/.test(normalised) ? normalised.split(/[\s,;]+/).filter(Boolean) : [...normalised];
 
-  const errors: string[] = [];
+  const errors: AnswerError[] = [];
   if (tokens.length > questions.length) {
-    errors.push(`${tokens.length} answers entered, but the exam has ${questions.length} questions`);
+    errors.push({ kind: "tooMany", entered: tokens.length, total: questions.length });
   }
 
   const answers: Answer[] = [];
@@ -40,11 +46,11 @@ export function parseAnswerString(input: string, questions: SheetQuestion[]): Pa
       return idx < 0 || idx >= q.options.length;
     });
     if (bad.length) {
-      errors.push(`Q${i + 1}: "${bad.join("")}" is not an option (A–${LETTERS[q.options.length - 1]})`);
+      errors.push({ kind: "notOption", question: i + 1, letters: bad.join(""), last: LETTERS[q.options.length - 1] });
       return token;
     }
     if (q.type === "single" && picked.length > 1) {
-      errors.push(`Q${i + 1}: only one answer allowed`);
+      errors.push({ kind: "oneOnly", question: i + 1 });
       return token;
     }
     const idx = picked.map(l => LETTERS.indexOf(l));

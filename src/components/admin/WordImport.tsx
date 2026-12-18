@@ -1,22 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import { AlertTriangle, Check, FileUp, Loader2, XCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, type DocxImport, type InstructorExam, type QuestionInput } from "@/lib/api";
 import { OPTION_LETTERS } from "@/lib/format";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg } from "./ui";
-
-const EXAMPLE = `1. What is 2 + 2?
-A) 3
-B) 4
-C) 5
-Answer: B
-
-2. Pick the even numbers
-A) 1
-B) 2
-C) 4
-Answer: B, C
-Explanation: 2 and 4 divide by 2 (optional)`;
 
 /** The server's bulk endpoint takes at most 200 questions per call. */
 const BULK_LIMIT = 200;
@@ -38,6 +26,7 @@ export default function WordImport({
   const [parsed, setParsed] = useState<DocxImport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const t = useTranslations("questions");
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -45,14 +34,14 @@ export default function WordImport({
     setParsed(null);
     setFileName(file.name);
     if (!file.name.toLowerCase().endsWith(".docx")) {
-      setError("Choose a .docx file. Older .doc files: open them in Word and use File → Save As → Word Document (.docx).");
+      setError(t("word.notDocx"));
       return;
     }
     setBusy(true);
     try {
       setParsed((await api.questions.parseDocx(exam._id, file)).data);
     } catch (err) {
-      setError(errMsg(err, "Could not read the file"));
+      setError(errMsg(err, t("word.readFailed")));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = ""; // allow picking the same file again after fixing it
@@ -70,7 +59,7 @@ export default function WordImport({
       }
       onImported(latest);
     } catch (err) {
-      setError(errMsg(err, "Import failed"));
+      setError(errMsg(err, t("word.importFailed")));
     } finally {
       setBusy(false);
     }
@@ -81,15 +70,14 @@ export default function WordImport({
   return (
     <div className="bg-white rounded-2xl border-2 border-brand-200 p-5 space-y-4">
       <div>
-        <h3 className="font-bold text-ink-900">Import questions from Word</h3>
+        <h3 className="font-bold text-ink-900">{t("word.title")}</h3>
         <p className="text-xs text-ink-600 mt-1">
-          Number each question, letter its options A) B) C)…, and end it with an <code>Answer:</code> line.
-          Word&apos;s automatic numbering works too. Images aren&apos;t imported.
+          {t.rich("word.help", { c: chunks => <code>{chunks}</code> })}
         </p>
       </div>
 
       {!parsed && (
-        <pre className="text-xs bg-ink-50 border border-ink-200 rounded-xl p-3 text-ink-600 whitespace-pre-wrap">{EXAMPLE}</pre>
+        <pre className="text-xs bg-ink-50 border border-ink-200 rounded-xl p-3 text-ink-600 whitespace-pre-wrap">{t("word.example")}</pre>
       )}
 
       <ErrorBanner message={error} />
@@ -100,20 +88,20 @@ export default function WordImport({
       {parsed && (
         <div className="space-y-3">
           <p className="text-sm font-semibold text-ink-900">
-            {fileName}: <span className="text-brand-700">{count} question{count === 1 ? "" : "s"} ready</span>
-            {parsed.errors.length > 0 && <span className="text-red-600"> · {parsed.errors.length} with problems (will be skipped)</span>}
+            {fileName}: <span className="text-brand-700">{t("word.ready", { count })}</span>
+            {parsed.errors.length > 0 && <span className="text-red-600">{t("word.problems", { count: parsed.errors.length })}</span>}
           </p>
 
           {(parsed.errors.length > 0 || parsed.warnings.length > 0) && (
             <ul className="text-xs space-y-1 max-h-40 overflow-y-auto">
               {parsed.errors.map((e, i) => (
                 <li key={`e${i}`} className="flex gap-1.5 text-red-700">
-                  <XCircle size={13} className="shrink-0 mt-px" /> {e.question ? `Question ${e.question}: ` : ""}{e.message}
+                  <XCircle size={13} className="shrink-0 mt-px" /> {e.question ? t("word.questionN", { n: e.question }) : ""}{e.message}
                 </li>
               ))}
               {parsed.warnings.map((w, i) => (
                 <li key={`w${i}`} className="flex gap-1.5 text-amber-700">
-                  <AlertTriangle size={13} className="shrink-0 mt-px" /> {w.question ? `Question ${w.question}: ` : ""}{w.message}
+                  <AlertTriangle size={13} className="shrink-0 mt-px" /> {w.question ? t("word.questionN", { n: w.question }) : ""}{w.message}
                 </li>
               ))}
             </ul>
@@ -127,7 +115,7 @@ export default function WordImport({
                   <li key={i} className="border border-ink-200 rounded-xl p-3">
                     <p className="text-sm font-semibold text-ink-900 whitespace-pre-line">
                       {i + 1}. {q.text}
-                      {q.type === "multiple" && <span className="ml-2 text-xs font-normal text-ink-400">multiple answers</span>}
+                      {q.type === "multiple" && <span className="ml-2 text-xs font-normal text-ink-400">{t("word.multiple")}</span>}
                     </p>
                     <ul className="mt-1.5 grid sm:grid-cols-2 gap-1">
                       {q.options.map((o, oi) => (
@@ -150,14 +138,14 @@ export default function WordImport({
       <div className="flex flex-wrap gap-2">
         {parsed && count > 0 && (
           <button onClick={runImport} disabled={busy} className={btnPrimary}>
-            {busy && <Loader2 size={16} className="animate-spin" />} Add {count} question{count === 1 ? "" : "s"}
+            {busy && <Loader2 size={16} className="animate-spin" />} {t("word.add", { count })}
           </button>
         )}
         <button onClick={() => fileRef.current?.click()} disabled={busy} className={parsed ? btnSecondary : btnPrimary}>
           {busy && !parsed ? <Loader2 size={16} className="animate-spin" /> : <FileUp size={16} />}
-          {parsed ? "Choose another file" : "Choose .docx file"}
+          {parsed ? t("word.another") : t("word.choose")}
         </button>
-        <button onClick={onCancel} disabled={busy} className={btnSecondary}>Cancel</button>
+        <button onClick={onCancel} disabled={busy} className={btnSecondary}>{t("cancel")}</button>
       </div>
     </div>
   );

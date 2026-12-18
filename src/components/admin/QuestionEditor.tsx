@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Loader2, Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { DEFAULT_TIME_LIMIT, type InstructorQuestion, type QuestionInput, type QuestionType } from "@/lib/api";
 import { OPTION_LETTERS } from "@/lib/format";
 import { btnPrimary, btnSecondary, ErrorBanner, errMsg, Field, inputCls } from "./ui";
@@ -36,10 +37,11 @@ export default function QuestionEditor({
   const [timeLimit, setTimeLimit] = useState(String(initial?.timeLimit ?? DEFAULT_TIME_LIMIT));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const t = useTranslations("questions");
 
-  const changeType = (t: QuestionType) => {
-    setType(t);
-    if (t === "single") setCorrect(c => c.slice(0, 1));
+  const changeType = (next: QuestionType) => {
+    setType(next);
+    if (next === "single") setCorrect(c => c.slice(0, 1));
   };
 
   const toggleCorrect = (i: number) =>
@@ -56,8 +58,8 @@ export default function QuestionEditor({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = options.map(o => o.trim());
-    if (trimmed.some(o => !o)) return setError("Fill in every option, or remove the empty ones.");
-    if (!correct.length) return setError(type === "single" ? "Mark the correct answer." : "Mark at least one correct answer.");
+    if (trimmed.some(o => !o)) return setError(t("fillOptions"));
+    if (!correct.length) return setError(type === "single" ? t("markOne") : t("markAtLeastOne"));
 
     setError("");
     setSaving(true);
@@ -73,7 +75,7 @@ export default function QuestionEditor({
         ...(type === "multiple" ? { correctIndexes: sorted } : { correctIndex: sorted[0] }),
       });
     } catch (err) {
-      setError(errMsg(err, "Failed to save question"));
+      setError(errMsg(err, t("saveFailed")));
       setSaving(false);
     }
   };
@@ -81,12 +83,12 @@ export default function QuestionEditor({
   return (
     <form onSubmit={handleSubmit} className="bg-white rounded-2xl border-2 border-brand-200 p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-bold text-ink-900">{initial ? `Edit question ${number}` : `New question ${number}`}</h3>
+        <h3 className="font-bold text-ink-900">{initial ? t("editTitle", { n: number }) : t("newTitle", { n: number })}</h3>
         <div className="flex rounded-xl border border-ink-200 p-0.5 text-xs font-semibold">
-          {(["single", "multiple"] as const).map(t => (
-            <button key={t} type="button" onClick={() => changeType(t)}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${type === t ? "bg-brand-600 text-white" : "text-ink-600 hover:text-ink-900"}`}>
-              {t === "single" ? "One answer" : "Multiple answers"}
+          {(["single", "multiple"] as const).map(k => (
+            <button key={k} type="button" onClick={() => changeType(k)}
+              className={`px-3 py-1.5 rounded-lg transition-colors ${type === k ? "bg-brand-600 text-white" : "text-ink-600 hover:text-ink-900"}`}>
+              {k === "single" ? t("single") : t("multiple")}
             </button>
           ))}
         </div>
@@ -94,29 +96,29 @@ export default function QuestionEditor({
 
       <ErrorBanner message={error} />
 
-      <Field label="Question">
+      <Field label={t("question")}>
         <textarea className={`${inputCls} min-h-20`} value={text} onChange={e => setText(e.target.value)} required maxLength={2000} autoFocus
-          placeholder="e.g. Solve: 2x + 3 = 11" />
+          placeholder={t("questionPlaceholder")} />
       </Field>
 
       <div>
         <span className="block text-sm font-semibold text-ink-900 mb-1.5">
-          Options <span className="font-normal text-ink-400">· click the circle to mark {type === "single" ? "the correct answer" : "every correct answer"}</span>
+          {t("options")} <span className="font-normal text-ink-400">{type === "single" ? t("markHintSingle") : t("markHintMultiple")}</span>
         </span>
         <div className="space-y-2">
           {options.map((opt, i) => {
             const isCorrect = correct.includes(i);
             return (
               <div key={i} className="flex items-center gap-2">
-                <button type="button" onClick={() => toggleCorrect(i)} title="Mark as correct"
+                <button type="button" onClick={() => toggleCorrect(i)} title={t("markCorrect")}
                   className={`w-9 h-9 shrink-0 flex items-center justify-center text-xs font-bold border-2 transition-colors ${
                     type === "single" ? "rounded-full" : "rounded-lg"
                   } ${isCorrect ? "bg-brand-500 border-brand-500 text-white" : "border-ink-200 text-ink-400 hover:border-brand-400"}`}>
                   {isCorrect ? <Check size={16} /> : OPTION_LETTERS[i]}
                 </button>
                 <input className={`${inputCls} ${isCorrect ? "border-brand-300 bg-brand-50/40" : ""}`} value={opt}
-                  onChange={e => setOption(i, e.target.value)} placeholder={`Option ${OPTION_LETTERS[i]}`} maxLength={500} />
-                <button type="button" onClick={() => removeOption(i)} disabled={options.length <= 2} title="Remove option"
+                  onChange={e => setOption(i, e.target.value)} placeholder={t("option", { letter: OPTION_LETTERS[i] })} maxLength={500} />
+                <button type="button" onClick={() => removeOption(i)} disabled={options.length <= 2} title={t("removeOption")}
                   className="p-2 text-ink-400 hover:text-red-500 disabled:opacity-30 disabled:hover:text-ink-400">
                   <X size={16} />
                 </button>
@@ -127,31 +129,31 @@ export default function QuestionEditor({
         {options.length < MAX_OPTIONS && (
           <button type="button" onClick={() => setOptions(o => [...o, ""])}
             className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700">
-            <Plus size={15} /> Add option
+            <Plus size={15} /> {t("addOption")}
           </button>
         )}
       </div>
 
       <div className={`grid gap-4 ${timed ? "sm:grid-cols-[120px_120px_1fr]" : "sm:grid-cols-[120px_1fr]"}`}>
-        <Field label="Points">
+        <Field label={t("pointsLabel")}>
           <input type="number" className={inputCls} value={points} onChange={e => setPoints(e.target.value)} min={1} max={100} required />
         </Field>
         {timed && (
-          <Field label="Time (seconds)">
+          <Field label={t("timeLabel")}>
             <input type="number" className={inputCls} value={timeLimit} onChange={e => setTimeLimit(e.target.value)} min={5} max={3600} required />
           </Field>
         )}
-        <Field label="Explanation (optional)" hint="Shown to students on the results page.">
+        <Field label={t("explanation")} hint={t("explanationHint")}>
           <input className={inputCls} value={explanation} onChange={e => setExplanation(e.target.value)} maxLength={2000}
-            placeholder="Why the correct answer is correct" />
+            placeholder={t("explanationPlaceholder")} />
         </Field>
       </div>
 
       <div className="flex gap-2 pt-1">
         <button type="submit" disabled={saving} className={btnPrimary}>
-          {saving && <Loader2 size={16} className="animate-spin" />} Save question
+          {saving && <Loader2 size={16} className="animate-spin" />} {t("save")}
         </button>
-        <button type="button" onClick={onCancel} disabled={saving} className={btnSecondary}>Cancel</button>
+        <button type="button" onClick={onCancel} disabled={saving} className={btnSecondary}>{t("cancel")}</button>
       </div>
     </form>
   );

@@ -1,19 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Flag, ShieldAlert, ShieldCheck } from "lucide-react";
-import { api, VIOLATION_LABELS, type AttemptStatus, type InstructorAttempt, type Violation } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { api, type AttemptStatus, type InstructorAttempt, type Violation } from "@/lib/api";
 import { formatDate, formatDuration } from "@/lib/format";
 import { ErrorBanner, errMsg } from "./ui";
 
-const STATUS: Record<AttemptStatus, { label: string; cls: string }> = {
-  in_progress: { label: "In progress", cls: "bg-ink-100 text-ink-600" },
-  submitted: { label: "Submitted", cls: "bg-brand-100 text-brand-700" },
-  timed_out: { label: "Timed out", cls: "bg-amber-100 text-amber-700" },
-  auto_submitted: { label: "Auto-submitted", cls: "bg-red-100 text-red-700" },
+const STATUS_CLS: Record<AttemptStatus, string> = {
+  in_progress: "bg-ink-100 text-ink-600",
+  submitted: "bg-brand-100 text-brand-700",
+  timed_out: "bg-amber-100 text-amber-700",
+  auto_submitted: "bg-red-100 text-red-700",
 };
 
-const studentName = (a: InstructorAttempt) =>
-  a.user ? `${a.user.firstName} ${a.user.lastName}`.trim() || a.user.email : "Deleted user";
+const studentName = (a: InstructorAttempt, deleted: string) =>
+  a.user ? `${a.user.firstName} ${a.user.lastName}`.trim() || a.user.email : deleted;
 
 /** "0.4s", "12s", "02:05" */
 function formatAway(ms: number) {
@@ -27,19 +28,20 @@ export default function AttemptsPanel({ examId }: { examId: string }) {
   const [attempts, setAttempts] = useState<InstructorAttempt[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const t = useTranslations("adminResults");
 
   useEffect(() => {
     api.instructor.exams.attempts(examId)
       .then(res => setAttempts(res.data.attempts))
-      .catch(err => setError(errMsg(err, "Failed to load attempts")));
-  }, [examId]);
+      .catch(err => setError(errMsg(err, t("attemptsLoadFailed"))));
+  }, [examId, t]);
 
   if (error) return <ErrorBanner message={error} />;
   if (!attempts) return <div className="h-40 bg-white rounded-2xl border border-ink-200 animate-pulse" />;
   if (!attempts.length) {
     return (
       <div className="bg-white rounded-2xl border border-ink-200 p-10 text-center text-sm text-ink-600">
-        No one has taken this exam yet.
+        {t("noAttempts")}
       </div>
     );
   }
@@ -49,13 +51,12 @@ export default function AttemptsPanel({ examId }: { examId: string }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-600">
-        {attempts.length} attempt{attempts.length > 1 ? "s" : ""}
-        {flagged > 0 && <> · <span className="text-red-600 font-semibold">{flagged} flagged</span></>}
+        {t("attempts", { count: attempts.length })}
+        {flagged > 0 && <> · <span className="text-red-600 font-semibold">{t("flagged", { count: flagged })}</span></>}
       </p>
       <div className="bg-white rounded-2xl border border-ink-200 divide-y divide-ink-100 overflow-hidden">
         {attempts.map(a => {
           const isOpen = open === a._id;
-          const status = STATUS[a.status];
           const logged = a.loggedEvents ?? 0;
           return (
             <div key={a._id}>
@@ -63,18 +64,18 @@ export default function AttemptsPanel({ examId }: { examId: string }) {
                 className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-ink-50 transition-colors">
                 {isOpen ? <ChevronDown size={16} className="text-ink-400 shrink-0" /> : <ChevronRight size={16} className="text-ink-400 shrink-0" />}
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-sm text-ink-900 truncate">{studentName(a)}</div>
-                  <div className="text-xs text-ink-400 truncate">{a.user?.isGuest ? "Guest" : a.user?.email} · {formatDate(a.startedAt)}</div>
+                  <div className="font-semibold text-sm text-ink-900 truncate">{studentName(a, t("deletedUser"))}</div>
+                  <div className="text-xs text-ink-400 truncate">{a.user?.isGuest ? t("guest") : a.user?.email} · {formatDate(a.startedAt)}</div>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
                   {a.violationCount > 0 ? (
                     <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
-                      <Flag size={11} /> {a.violationCount} violation{a.violationCount > 1 ? "s" : ""}
+                      <Flag size={11} /> {t("violations", { count: a.violationCount })}
                     </span>
                   ) : logged > 0 ? (
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-ink-100 text-ink-600">{logged} blocked</span>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-ink-100 text-ink-600">{t("blocked", { count: logged })}</span>
                   ) : null}
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${status.cls}`}>{status.label}</span>
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STATUS_CLS[a.status]}`}>{t(`status.${a.status}`)}</span>
                   {a.status !== "in_progress" && (
                     <span className={`text-sm font-bold w-12 text-right ${a.passed ? "text-brand-600" : "text-red-600"}`}>{a.score}%</span>
                   )}
@@ -92,12 +93,14 @@ export default function AttemptsPanel({ examId }: { examId: string }) {
 function Timeline({ attempt }: { attempt: InstructorAttempt }) {
   const [violations, setViolations] = useState<Violation[] | null>(null);
   const [error, setError] = useState("");
+  const t = useTranslations("adminResults");
+  const tv = useTranslations("guard.type");
 
   useEffect(() => {
     api.instructor.attempts.violations(attempt._id)
       .then(res => setViolations(res.data.violations))
-      .catch(err => setError(errMsg(err, "Failed to load the timeline")));
-  }, [attempt._id]);
+      .catch(err => setError(errMsg(err, t("timelineFailed"))));
+  }, [attempt._id, t]);
 
   const started = new Date(attempt.startedAt).getTime();
 
@@ -107,7 +110,7 @@ function Timeline({ attempt }: { attempt: InstructorAttempt }) {
         <div className="h-16 rounded-xl bg-ink-100 animate-pulse" />
       ) : violations.length === 0 ? (
         <p className="flex items-center gap-2 py-3 text-sm text-brand-700">
-          <ShieldCheck size={16} /> No proctoring events recorded.
+          <ShieldCheck size={16} /> {t("noEvents")}
         </p>
       ) : (
         <ol className="relative border-l border-ink-200 ml-1.5 py-2 space-y-3">
@@ -123,10 +126,10 @@ function Timeline({ attempt }: { attempt: InstructorAttempt }) {
                   </span>
                   <span className={`font-semibold ${v.counted ? "text-red-700" : "text-ink-900"}`}>
                     {v.counted && <ShieldAlert size={13} className="inline mr-1 -mt-0.5" />}
-                    {VIOLATION_LABELS[v.type] ?? v.type}
+                    {tv.has(v.type) ? tv(v.type) : v.type}
                   </span>
-                  {v.durationMs != null && <span className="text-xs text-ink-600">away {formatAway(v.durationMs)}</span>}
-                  {!v.counted && <span className="text-xs text-ink-400">blocked, not counted</span>}
+                  {v.durationMs != null && <span className="text-xs text-ink-600">{t("away", { time: formatAway(v.durationMs) })}</span>}
+                  {!v.counted && <span className="text-xs text-ink-400">{t("notCounted")}</span>}
                 </div>
                 {(v.ip || v.userAgent) && (
                   <div className="text-[11px] text-ink-400 truncate" title={v.userAgent}>

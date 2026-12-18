@@ -462,12 +462,6 @@ export type SchoolExam = Exam & { canEdit: boolean; instructor: Pick<User, "_id"
 
 export type ShowAnswers = "never" | "after_submit" | "after_end";
 
-export const SHOW_ANSWERS_LABELS: Record<ShowAnswers, string> = {
-  never: "Never",
-  after_submit: "Right after they submit",
-  after_end: "After the exam's end date",
-};
-
 /** Why the exam can't be started right now, or null. Mirrors the server. */
 export function examWindowState(exam: Pick<Exam, "startsAt" | "endsAt">, now = Date.now()): "upcoming" | "closed" | null {
   if (exam.startsAt && now < new Date(exam.startsAt).getTime()) return "upcoming";
@@ -494,21 +488,6 @@ export type ViolationType = (typeof COUNTED_VIOLATIONS)[number] | (typeof BLOCKE
 export type ClientViolationType = Exclude<ViolationType, "heartbeat_missed">;
 
 export const isCountedViolation = (t: ViolationType) => (COUNTED_VIOLATIONS as readonly string[]).includes(t);
-
-export const VIOLATION_LABELS: Record<ViolationType, string> = {
-  tab_hidden: "Switched tab or minimized",
-  window_blur: "Left the exam window",
-  fullscreen_exit: "Exited fullscreen",
-  multiple_monitors: "Extra monitor connected",
-  print_screen: "Pressed Print Screen",
-  heartbeat_missed: "Page stopped responding",
-  copy: "Tried to copy",
-  cut: "Tried to cut",
-  paste: "Tried to paste",
-  context_menu: "Opened the right-click menu",
-  blocked_shortcut: "Used a blocked shortcut",
-  devtools_shortcut: "Tried to open developer tools",
-};
 
 export interface ViolationReport {
   attemptId: string;

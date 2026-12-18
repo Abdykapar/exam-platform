@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, FileJson, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api, DEFAULT_TIME_LIMIT, type InstructorExam, type InstructorQuestion, type QuestionInput } from "@/lib/api";
 import { formatDuration, OPTION_LETTERS } from "@/lib/format";
 import QuestionEditor from "./QuestionEditor";
@@ -27,6 +28,7 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
   const [importing, setImporting] = useState(false);
   const [importText, setImportText] = useState("");
   const [wordImport, setWordImport] = useState(false);
+  const t = useTranslations("questions");
 
   const questions = exam.questions;
   const totalPoints = questions.reduce((s, q) => s + q.points, 0);
@@ -41,7 +43,7 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
       onChange((await call()).data.exam);
       return true;
     } catch (err) {
-      setError(errMsg(err, "Something went wrong"));
+      setError(errMsg(err, t("failed")));
       return false;
     } finally {
       setBusy(false);
@@ -64,7 +66,7 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
   };
 
   const remove = (q: InstructorQuestion, n: number) => {
-    if (!confirm(`Delete question ${n}?`)) return;
+    if (!confirm(t("confirmDelete", { n }))) return;
     run(() => api.questions.remove(exam._id, q._id));
   };
 
@@ -73,9 +75,9 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
     try {
       parsed = JSON.parse(importText);
     } catch {
-      return setError("That isn't valid JSON.");
+      return setError(t("invalidJson"));
     }
-    if (!Array.isArray(parsed) || !parsed.length) return setError("Paste a JSON array of questions.");
+    if (!Array.isArray(parsed) || !parsed.length) return setError(t("needArray"));
     if (await run(() => api.questions.bulk(exam._id, parsed as QuestionInput[]))) {
       setImporting(false);
       setImportText("");
@@ -89,8 +91,8 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
       {questions.length === 0 && editing !== "new" && (
         <div className="bg-white rounded-2xl border border-dashed border-ink-300 text-center py-12 text-ink-600">
           <p className="text-4xl mb-3">❓</p>
-          <p className="font-semibold text-ink-900">No questions yet</p>
-          <p className="text-sm mt-1">Add questions one by one, or import them from a Word file or JSON.</p>
+          <p className="font-semibold text-ink-900">{t("none")}</p>
+          <p className="text-sm mt-1">{t("noneLead")}</p>
         </div>
       )}
 
@@ -104,9 +106,9 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-ink-900 whitespace-pre-line">{q.text}</p>
                 <div className="flex flex-wrap gap-2 mt-1.5 text-xs text-ink-400">
-                  <span>{q.type === "multiple" ? "Multiple answers" : "One answer"}</span>·
-                  <span>{q.points} point{q.points > 1 ? "s" : ""}</span>
-                  {timed && <>·<span>{q.timeLimit ?? DEFAULT_TIME_LIMIT}s</span></>}
+                  <span>{q.type === "multiple" ? t("multiple") : t("single")}</span>·
+                  <span>{t("points", { count: q.points })}</span>
+                  {timed && <>·<span>{t("seconds", { count: q.timeLimit ?? DEFAULT_TIME_LIMIT })}</span></>}
                 </div>
                 <ul className="mt-3 grid sm:grid-cols-2 gap-1.5">
                   {q.options.map((opt, oi) => (
@@ -120,13 +122,13 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
                 {q.explanation && <p className="mt-2 text-xs text-ink-600">💡 {q.explanation}</p>}
               </div>
               <div className="flex flex-col sm:flex-row gap-0.5 shrink-0">
-                <button onClick={() => move(i, -1)} disabled={busy || i === 0} title="Move up"
+                <button onClick={() => move(i, -1)} disabled={busy || i === 0} title={t("moveUp")}
                   className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-30"><ArrowUp size={15} /></button>
-                <button onClick={() => move(i, 1)} disabled={busy || i === questions.length - 1} title="Move down"
+                <button onClick={() => move(i, 1)} disabled={busy || i === questions.length - 1} title={t("moveDown")}
                   className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-ink-900 disabled:opacity-30"><ArrowDown size={15} /></button>
-                <button onClick={() => setEditing(q._id)} disabled={busy || editing !== null} title="Edit"
+                <button onClick={() => setEditing(q._id)} disabled={busy || editing !== null} title={t("edit")}
                   className="p-2 rounded-lg text-ink-400 hover:bg-ink-100 hover:text-brand-600 disabled:opacity-30"><Pencil size={15} /></button>
-                <button onClick={() => remove(q, i + 1)} disabled={busy} title="Delete"
+                <button onClick={() => remove(q, i + 1)} disabled={busy} title={t("delete")}
                   className="p-2 rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"><Trash2 size={15} /></button>
               </div>
             </div>
@@ -140,18 +142,17 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
 
       {importing && (
         <div className="bg-white rounded-2xl border-2 border-brand-200 p-5 space-y-3">
-          <h3 className="font-bold text-ink-900">Import questions from JSON</h3>
+          <h3 className="font-bold text-ink-900">{t("jsonTitle")}</h3>
           <p className="text-xs text-ink-600">
-            Paste an array. Each question needs <code>text</code> and 2–6 <code>options</code>, plus <code>correctIndex</code> (counting from 0),
-            or <code>&quot;type&quot;: &quot;multiple&quot;</code> with <code>correctIndexes</code>.
+            {t.rich("jsonHelp", { c: chunks => <code>{chunks}</code> })}
           </p>
           <textarea className={`${inputCls} font-mono text-xs min-h-48`} value={importText} onChange={e => setImportText(e.target.value)}
             placeholder={IMPORT_EXAMPLE} />
           <div className="flex gap-2">
             <button onClick={runImport} disabled={busy || !importText.trim()} className={btnPrimary}>
-              {busy && <Loader2 size={16} className="animate-spin" />} Import
+              {busy && <Loader2 size={16} className="animate-spin" />} {t("import")}
             </button>
-            <button onClick={() => setImporting(false)} disabled={busy} className={btnSecondary}>Cancel</button>
+            <button onClick={() => setImporting(false)} disabled={busy} className={btnSecondary}>{t("cancel")}</button>
           </div>
         </div>
       )}
@@ -163,19 +164,19 @@ export default function QuestionsPanel({ exam, onChange }: { exam: InstructorExa
 
       {editing === null && !importing && !wordImport && (
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => setEditing("new")} disabled={busy} className={btnPrimary}><Plus size={16} /> Add question</button>
-          <button onClick={() => setWordImport(true)} disabled={busy} className={btnSecondary}><FileText size={16} /> Import Word</button>
-          <button onClick={() => setImporting(true)} disabled={busy} className={btnSecondary}><FileJson size={16} /> Import JSON</button>
+          <button onClick={() => setEditing("new")} disabled={busy} className={btnPrimary}><Plus size={16} /> {t("add")}</button>
+          <button onClick={() => setWordImport(true)} disabled={busy} className={btnSecondary}><FileText size={16} /> {t("importWord")}</button>
+          <button onClick={() => setImporting(true)} disabled={busy} className={btnSecondary}><FileJson size={16} /> {t("importJson")}</button>
         </div>
       )}
 
       <div className="sticky bottom-0 bg-ink-50/95 backdrop-blur border-t border-ink-200 -mx-1 px-1 py-3 text-sm text-ink-600">
-        {questions.length} question{questions.length === 1 ? "" : "s"} · {totalPoints} point{totalPoints === 1 ? "" : "s"} total
-        {timed && <> · {formatDuration(totalSeconds)} total time</>}
+        {t("summary", { count: questions.length, points: totalPoints })}
+        {timed && t("totalTime", { time: formatDuration(totalSeconds) })}
         {bankSize > 0 && (
           <span className={bankSize > questions.length ? "text-amber-600" : ""}>
-            {" "}· each student gets {bankSize} random question{bankSize === 1 ? "" : "s"}
-            {bankSize > questions.length && <> (add {bankSize - questions.length} more to publish)</>}
+            {t("bank", { count: bankSize })}
+            {bankSize > questions.length && t("bankShort", { count: bankSize - questions.length })}
           </span>
         )}
       </div>
